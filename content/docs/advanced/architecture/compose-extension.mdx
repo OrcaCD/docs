@@ -35,8 +35,18 @@ Settings that are not in `x-orcacd` keep their value and can be changed in the U
 
 <Callout type="warn">
 	Anyone who can push to the branch of the application can change its managed settings, for example
-	turn off rollbacks or the minimum release age.
+	turn off rollbacks or the minimum release age. If that is too much, [turn `x-orcacd`
+	off](#turning-it-off).
 </Callout>
+
+## Turning It Off
+
+`x-orcacd` is on for every application by default. You can turn it off:
+
+- **For one application:** turn off **Settings from the compose file** in the general settings of the application, or send `composeSettingsEnabled: false` to the API.
+- **For the whole Hub:** set [`DISABLE_COMPOSE_SETTINGS=true`](/docs/configuration/env-variables#hub). The switch of each application is then off and can't be turned on.
+
+When `x-orcacd` is off, OrcaCD ignores it, even if it is invalid. The settings it managed keep their values and can be changed in the UI and the API again. When you turn it back on, the settings from the Compose file apply right away.
 
 ## Settings
 

@@ -43,8 +43,8 @@ Settings that are not in `x-orcacd` keep their value and can be changed in the U
 
 `x-orcacd` is on for every application by default. You can turn it off:
 
-- **For one application:** turn off **Settings from the compose file** in the general settings of the application, or send `composeSettingsEnabled: false` to the API.
-- **For the whole Hub:** set [`DISABLE_COMPOSE_SETTINGS=true`](/docs/configuration/env-variables#hub). The switch of each application is then off and can't be turned on.
+- **For one application:** turn off **Settings from the compose file** when you create the application or later in its general settings, or send `composeSettingsEnabled: false` to the API.
+- **For the whole Hub:** set [`DISABLE_COMPOSE_SETTINGS=true`](/docs/configuration/env-variables#hub). OrcaCD then ignores `x-orcacd` in every application, and the switch in the general settings is off and can't be turned on.
 
 When `x-orcacd` is off, OrcaCD ignores it, even if it is invalid. The settings it managed keep their values and can be changed in the UI and the API again. When you turn it back on, the settings from the Compose file apply right away.
 

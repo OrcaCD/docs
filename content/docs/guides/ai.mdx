@@ -3,10 +3,10 @@ title: AI Agents
 description: Connect AI coding agents like Claude Code and Codex to OrcaCD with skills and the MCP server
 ---
 
-OrcaCD works with AI coding agents in two ways:
+OrcaCD works with AI coding agents through the Hub's MCP server and a set of skills.
 
-- **Skills** teach the agent how OrcaCD works: how compose files have to look to pass the [deployment policy](/docs/advanced/security#compose-deployment-policy), how to fix a failed deploy and how to set up or migrate to OrcaCD. They work offline in your GitOps repository and need no connection to the Hub.
 - **The MCP server** of the Hub gives the agent access to your OrcaCD: it can list applications and agents, read the compose file, warnings and deploy errors of an application, and deploy it after showing you a preview.
+- **Skills** guide the agent through writing compose files that pass the [deployment policy](/docs/advanced/security#compose-deployment-policy), fixing failed deploys, and setting up or migrating to OrcaCD.
 
 Both are part of the OrcaCD plugin for Claude Code and Codex from the [OrcaCD/skills](https://github.com/OrcaCD/skills) repository.
 
@@ -30,17 +30,6 @@ npx skills add OrcaCD/skills
 ```
 
 The plugin is updated with every change in the repository. Run `/plugin marketplace update orcacd` in Claude Code or `codex plugin marketplace upgrade orcacd` in Codex to get the latest version.
-
-## Skills
-
-| Skill                   | Use it to                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| `writing-compose-files` | Write or review compose files and the repository layout, so they pass the deployment policy |
-| `fixing-failed-deploys` | Find the cause of a failed, rolled back or unhealthy application and fix it                 |
-| `setting-up-orcacd`     | Install the Hub and an Agent, connect a repository and the MCP server                       |
-| `migrating-to-orcacd`   | Move manual `docker compose` stacks, Portainer stacks or Watchtower to OrcaCD               |
-
-The agent loads a skill on its own when your request matches it, e.g. "Write a compose file for Nextcloud that I can deploy with OrcaCD" or "My OrcaCD deploy failed, why?".
 
 ## Connecting to the MCP Server
 
@@ -115,3 +104,16 @@ Set `DISABLE_MCP=true` in the `.env` file of the Hub to turn the MCP server off.
 - **The client can't log in:** The OAuth metadata uses `APP_URL`, so it must be the URL the client uses. If your reverse proxy only forwards some paths, also forward `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` to the Hub.
 - **Tools are missing:** The client only sees the tools of the scopes you approved. Revoke the token under **Settings → API Tokens** and connect again to choose other scopes.
 - **`404` from `/api/v1/mcp`:** The MCP server is disabled with `DISABLE_MCP`, or the Hub runs in demo mode.
+
+## Skills
+
+| Skill                   | Use it to                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| `writing-compose-files` | Write or review compose files and the repository layout, so they pass the deployment policy |
+| `fixing-failed-deploys` | Find the cause of a failed, rolled back or unhealthy application and fix it                 |
+| `setting-up-orcacd`     | Install the Hub and an Agent, connect a repository and the MCP server                       |
+| `migrating-to-orcacd`   | Move manual `docker compose` stacks, Portainer stacks or Watchtower to OrcaCD               |
+
+The `writing-compose-files` skill works from your repository. The `fixing-failed-deploys` skill uses MCP to read live application state and can redeploy with the `application:deploy` scope. Without MCP, the agent asks you for application details from the Hub and guides you through redeploying in the UI.
+
+The agent loads a skill on its own when your request matches it, e.g. "Write a compose file for Nextcloud that I can deploy with OrcaCD" or "My OrcaCD deploy failed, why?".

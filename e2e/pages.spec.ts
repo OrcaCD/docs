@@ -1,4 +1,4 @@
-import { expect, getSitemapPaths, test } from "./fixtures";
+import { expect, getSitemapPaths, test, waitForHydration } from "./fixtures";
 
 // Smoke-test every page in the sitemap: it must render without runtime errors or
 // failing same-origin requests (e.g. missing images). Broken internal links are
@@ -22,8 +22,8 @@ test("every sitemap page renders cleanly", async ({ page, request, baseURL }) =>
 
 			const response = await page.goto(path);
 			expect(response?.status()).toBe(200);
+			await waitForHydration(page);
 			await expect(page.locator("h1").first()).not.toBeEmpty();
-			await page.waitForLoadState("networkidle");
 
 			page.off("pageerror", onPageError);
 			page.off("response", onResponse);

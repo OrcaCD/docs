@@ -42,6 +42,11 @@ export default defineConfig(async ({ isPreview }) => ({
 	server: {
 		port: 3000,
 	},
+	preview: {
+		// Avoid dual-stack localhost resolution so Node's Happy Eyeballs attempt
+		// timeout doesn't race with the event loop during in-process prerendering.
+		host: "127.0.0.1",
+	},
 	plugins: [
 		mdx(await import("./source.config.ts")),
 		tailwindcss(),

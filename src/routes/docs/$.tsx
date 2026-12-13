@@ -1,4 +1,3 @@
-import browserCollections from "fumadocs-mdx:collections/browser";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
@@ -16,8 +15,9 @@ import {
 } from "fumadocs-ui/layouts/docs/page";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import { apiReferenceUrl, baseOptions } from "@/lib/layout.shared";
+import { docsClient } from "@/lib/collections";
 import { getDocsNavigationTree, getPageMarkdownUrl, source } from "@/lib/source";
-import { Suspense } from "react";
+import { Suspense, use } from "react";
 import type { Document } from "fumadocs-openapi";
 import { OpenAPIPage } from "@/components/api-page";
 import { openapi } from "@/lib/openapi";
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/docs/$")({
 	loader: async ({ params }) => {
 		const slugs = params._splat?.split("/") ?? [];
 		const data = await loader({ data: slugs });
-		await clientLoader.preload(data.path);
+		await docsClient.getPage(data.path)?.preload();
 		const openapiDocs = Object.fromEntries(
 			await Promise.all(
 				data.openapiDocuments.map(async (id) => [id, await loadOpenAPIDocument(id)]),
@@ -88,6 +88,10 @@ const loader = createServerFn({
 
 		return {
 			path: page.path,
+			title: page.data.title,
+			description: page.data.description,
+			full: page.data.full,
+			lastModified: page.data.lastModified?.toISOString(),
 			markdownUrl: getPageMarkdownUrl(page).url,
 			pageTree: await source.serializePageTree(getDocsNavigationTree()),
 			// The IDs of the OpenAPI documents an API reference page shows
@@ -95,65 +99,80 @@ const loader = createServerFn({
 		};
 	});
 
-const clientLoader = browserCollections.docs.createClientLoader({
-	component(
-		{ toc, frontmatter, default: MDX, lastModified }, // you can define props for the component
-		{
-			markdownUrl,
-			path,
-			openapiDocs,
-		}: {
-			markdownUrl: string;
-			path: string;
-			openapiDocs: Record<string, Document>;
-		},
-	) {
-		return (
-			<DocsPage
-				toc={toc}
-				full={frontmatter.full}
-				tableOfContent={{
-					style: "clerk",
-				}}
-			>
-				<DocsTitle>{frontmatter.title}</DocsTitle>
-				<DocsDescription>{frontmatter.description}</DocsDescription>
-				<div className="flex flex-row gap-2 items-center border-b -mt-4 pb-6">
-					<MarkdownCopyButton markdownUrl={markdownUrl} />
-					<ViewOptionsPopover
-						markdownUrl={markdownUrl}
-						githubUrl={
-							Object.keys(openapiDocs).length > 0
-								? undefined
-								: `https://github.com/OrcaCD/docs/blob/main/content/docs/${path}`
-						}
-					/>
-				</div>
-				<DocsBody>
-					<MDX
-						components={{
-							...defaultMdxComponents,
-							AccountRecoveryTerminal,
-							Accordion,
-							Accordions,
-							Badge,
-							Checklist,
-							ChecklistItem,
-							OpenAPIPage: (props: Parameters<typeof OpenAPIPage>[0]) => (
-								<OpenAPIPage {...props} preloaded={{ docs: openapiDocs }} />
-							),
-							img: (props) => <ImageZoom {...(props as any)} />,
-						}}
-					/>
-				</DocsBody>
-				{lastModified && <PageLastUpdate date={lastModified} />}
-			</DocsPage>
-		);
-	},
-});
+type DocsContentProps = {
+	path: string;
+	title: string;
+	description?: string;
+	full?: boolean;
+	lastModified?: string;
+	markdownUrl: string;
+	openapiDocs: Record<string, Document>;
+};
+
+function DocsContent({
+	path,
+	title,
+	description,
+	full,
+	lastModified,
+	markdownUrl,
+	openapiDocs,
+}: DocsContentProps) {
+	const page = docsClient.getPage(path);
+	if (!page) {
+		throw notFound();
+	}
+
+	// The promise is memoized, so it's safe to read during render.
+	const { toc } = use(page.load());
+	const MDX = page.body;
+
+	return (
+		<DocsPage
+			toc={toc}
+			full={full}
+			tableOfContent={{
+				style: "clerk",
+			}}
+		>
+			<DocsTitle>{title}</DocsTitle>
+			<DocsDescription>{description}</DocsDescription>
+			<div className="flex flex-row gap-2 items-center border-b -mt-4 pb-6">
+				<MarkdownCopyButton markdownUrl={markdownUrl} />
+				<ViewOptionsPopover
+					markdownUrl={markdownUrl}
+					githubUrl={
+						Object.keys(openapiDocs).length > 0
+							? undefined
+							: `https://github.com/OrcaCD/docs/blob/main/content/docs/${path}`
+					}
+				/>
+			</div>
+			<DocsBody>
+				<MDX
+					components={{
+						...defaultMdxComponents,
+						AccountRecoveryTerminal,
+						Accordion,
+						Accordions,
+						Badge,
+						Checklist,
+						ChecklistItem,
+						OpenAPIPage: (props: Parameters<typeof OpenAPIPage>[0]) => (
+							<OpenAPIPage {...props} preloaded={{ docs: openapiDocs }} />
+						),
+						img: (props) => <ImageZoom {...(props as any)} />,
+					}}
+				/>
+			</DocsBody>
+			{lastModified && <PageLastUpdate date={new Date(lastModified)} />}
+		</DocsPage>
+	);
+}
 
 function Page() {
-	const { path, pageTree, markdownUrl, openapiDocs } = useFumadocsLoader(Route.useLoaderData());
+	const { path, title, description, full, lastModified, markdownUrl, pageTree, openapiDocs } =
+		useFumadocsLoader(Route.useLoaderData());
 
 	return (
 		<DocsLayout
@@ -164,7 +183,17 @@ function Page() {
 			slots={{ searchTrigger: { sm: SearchTrigger, full: () => null } }}
 			sidebar={{ banner: <FullSearchTrigger hideIfDisabled /> }}
 		>
-			<Suspense>{clientLoader.useContent(path, { markdownUrl, path, openapiDocs })}</Suspense>
+			<Suspense>
+				<DocsContent
+					path={path}
+					title={title}
+					description={description}
+					full={full}
+					lastModified={lastModified}
+					markdownUrl={markdownUrl}
+					openapiDocs={openapiDocs}
+				/>
+			</Suspense>
 		</DocsLayout>
 	);
 }

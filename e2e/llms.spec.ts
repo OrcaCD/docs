@@ -22,7 +22,9 @@ test("exports an API operation with its parameters and response schema", async (
 	const markdown = await response.text();
 	expect(markdown).toContain(`# Deploy an application (${path})`);
 	expect(markdown).toContain("POST /applications/{id}/deploy");
-	expect(markdown).toContain("Deploys the current compose file again.");
+	expect(markdown).toContain(
+		"Deploys the current Compose file and any selected additional files again.",
+	);
 	expect(markdown).toContain('"in": "path"');
 	expect(markdown).toContain('"#/components/schemas/MessageOutputBody": {');
 	expect(markdown).not.toContain("<OpenAPIPage");

@@ -1,7 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
-import mdx from "fumadocs-mdx/vite";
+import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { globSync } from "node:fs";
 import { sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,8 +42,13 @@ export default defineConfig(async ({ isPreview }) => ({
 	server: {
 		port: 3000,
 	},
+	preview: {
+		// Avoid dual-stack localhost resolution so Node's Happy Eyeballs attempt
+		// timeout doesn't race with the event loop during in-process prerendering.
+		host: "127.0.0.1",
+	},
 	plugins: [
-		mdx(await import("./source.config.ts")),
+		fumadocsMdx(),
 		tailwindcss(),
 		tanstackStart({
 			spa: {

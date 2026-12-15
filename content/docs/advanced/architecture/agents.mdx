@@ -3,46 +3,82 @@ title: Agents
 description: Managing agents and connecting them to the Hub
 ---
 
-An **Agent** is a lightweight service that runs on the target host where your Docker containers are deployed. It connects to the Hub via WebSocket, receives deployment instructions, and reports status back. You can run multiple agents. One agent per environment, server, or cluster.
+An **Agent** runs on each Docker host where you deploy applications. It connects to the Hub over WebSocket, executes deployments, and streams container status back.
 
 ## Creating an Agent
 
-Before deploying the Agent, you need to register it in the Hub to obtain an authentication token.
+Register the Agent in the Hub first to generate its auth token.
 
-1. Navigate to the **Agents** page in the OrcaCD UI.
-2. Click **Add Agent** and give it a name (e.g., `production`, `staging`) and optionally an icon.
-3. The setup dialog shows a `compose.yml` for the Agent that already contains `HUB_URL`, the generated `AUTH_TOKEN` and an Agent image matching the version of the Hub. Copy it with **Copy**, or copy only the token with **Copy agent auth token** in the menu next to it. The token is only shown once.
-4. Start the Agent (see below). The dialog waits for the first connection and shows **Connected** as soon as the Agent is online. If the Agent connects but cannot reach Docker, the dialog shows an error instead.
+<Steps>
+<Step>
+
+### Add the Agent in the UI
+
+Open **Agents**, click **Add Agent**, and enter a name (such as `production` or `staging`) and an optional icon.
+
+</Step>
+<Step>
+
+### Copy the setup config
+
+The dialog generates a `compose.yml` containing `HUB_URL`, `AUTH_TOKEN`, and an Agent image matching the Hub version.
+
+- Click **Copy** for the full Compose file, or **Copy agent auth token** in the dropdown for just the token.
+- Save it now — the token is only shown once.
+
+</Step>
+<Step>
+
+### Start the Agent
+
+Deploy the Agent using one of the options below. The dialog switches to **Connected** once the Agent comes online, or shows an error if it cannot reach Docker.
+
+</Step>
+</Steps>
 
 ![Create Agent](/assets/docs/create-agent.png?url)
 
-`HUB_URL` in the generated file is the address you used to open the UI. If the Agent reaches the Hub through a different URL, change it before starting the Agent.
+<Callout>
+	`HUB_URL` defaults to the address in your browser. Update it before starting the Agent if the
+	Agent reaches the Hub at a different URL.
+</Callout>
 
 ## Deploying an Agent
 
-### Same Host as the Hub
+<Tabs items={["Same Host as the Hub", "Remote Host"]}>
+<Tab value="Same Host as the Hub">
 
-The default `docker-compose.yml` includes both Hub and Agent. If you are running both on the same machine, set the `AUTH_TOKEN` in your `agent.env` and recreate the Agent:
+The default `docker-compose.yml` includes both Hub and Agent. Set `AUTH_TOKEN` in `agent.env` and recreate the container:
 
 ```bash
 docker compose up -d agent
 ```
 
-### Remote Host
+</Tab>
+<Tab value="Remote Host">
 
-To deploy an Agent on a separate server, save the `compose.yml` from the setup dialog on that machine and start it with `docker compose up -d`. If you prefer to keep the token out of the Compose file, move `HUB_URL` and `AUTH_TOKEN` into an `agent.env` file and reference it with `env_file`, as in the [default compose file](https://github.com/OrcaCD/orca-cd/blob/main/docker-compose.yml).
+Save the `compose.yml` from the setup dialog on the target server and start it:
 
-The Agent will connect to the Hub. Once connected, its status in the Hub UI changes to **Online**.
+```bash
+docker compose up -d
+```
+
+To keep credentials out of the Compose file, move `HUB_URL` and `AUTH_TOKEN` into an `agent.env` file and load it via `env_file`, as in the [default compose file](https://github.com/OrcaCD/orca-cd/blob/main/docker-compose.yml).
+
+</Tab>
+</Tabs>
+
+Once connected, the Agent status changes to **Online**.
 
 <Callout>The Agent needs access to the Docker socket to manage containers on the host.</Callout>
 
 ### Hub with a Private CA
 
-If the Hub uses a self-signed certificate or a certificate from a private CA, mount the CA certificate into the Agent container and set `CA_CERT_FILE` to its path. The certificates are added to the system CAs. See [environment variables](/docs/configuration/env-variables#agent).
+If the Hub uses a self-signed or private CA certificate, mount the CA file into the Agent container and point `CA_CERT_FILE` to it. See [environment variables](/docs/configuration/env-variables#agent).
 
 ## Multiple Agents
 
-You can register as many agents as you need. For example, one per environment:
+Run one Agent per server, environment, or cluster:
 
 | Agent name   | Purpose                       |
 | ------------ | ----------------------------- |
@@ -50,27 +86,35 @@ You can register as many agents as you need. For example, one per environment:
 | `staging`    | Deploys to a staging server   |
 | `dev`        | Local development environment |
 
-Each Application in OrcaCD is assigned to exactly one Agent. You can split workloads across agents freely.
+Each Application belongs to one Agent.
 
 ## How the Agent Deploys
 
-For every application, the Agent creates a directory `<DEPLOYMENTS_DIR>/<project>/` (by default `/deployments/<project>/` inside the Agent container) containing:
+For each application, the Agent manages a directory under `<DEPLOYMENTS_DIR>/<project>/` (default `/deployments/<project>/`):
 
-- `compose.yaml`: the Compose file from your repository.
-- `compose.override.yaml`: generated by OrcaCD to mark the containers as managed by OrcaCD. The file is rewritten on every deployment, so manual changes are overwritten.
-- The [env files](/docs/advanced/architecture/environment) referenced with `env_file`. Missing files are created empty before the first deployment.
+<Files>
+	<Folder name="<DEPLOYMENTS_DIR>/<project>" defaultOpen>
+		<File name="compose.yaml" />
+		<File name="compose.override.yaml" />
+		<File name=".env" />
+	</Folder>
+</Files>
 
-The Compose project name is derived from the application name. The Agent does not touch Compose projects that were not created by OrcaCD.
+- `compose.yaml`: the Compose file from your Git repository.
+- `compose.override.yaml`: generated by OrcaCD to label managed containers; overwritten on every deploy.
+- [Env files](/docs/advanced/architecture/environment): any files referenced by `env_file` (created empty before the first deploy if missing).
 
-Before deploying, the Agent checks the Compose file against the [deployment policy](/docs/advanced/security#compose-deployment-policy). Compose files that load other files with `include`, `extends` or `label_file` are rejected. If the check fails, the previous Compose file stays in place.
+Deployment safeguards:
 
-After every deployment, the Agent records the exact image of every service, so the application can be [rolled back](/docs/advanced/architecture/rollbacks) later.
+- **Isolated projects**: project names derive from the application name; non-OrcaCD Compose projects are left untouched.
+- **Policy checks**: every Compose file is checked against the [deployment policy](/docs/advanced/security#compose-deployment-policy), and `include`, `extends`, and `label_file` are rejected. Failed checks keep the previous Compose file.
+- **Rollback snapshots**: exact image digests are recorded after each deploy for [rollbacks](/docs/advanced/architecture/rollbacks).
 
 ## Rotating an Agent Token
 
-If a token is compromised or needs to be rotated, navigate to the Agent in the UI, open the options menu, and select **Rotate token**. A new token is generated immediately, the old token becomes invalid and a running Agent is disconnected right away.
+To invalidate a compromised token, open the Agent's options menu in the UI and select **Rotate token**. The old token stops working and any running Agent disconnects immediately.
 
-Update the `AUTH_TOKEN` in the Agent's `agent.env` (or its Compose file) and recreate the container:
+Update `AUTH_TOKEN` in `agent.env` (or your Compose file) and recreate the Agent:
 
 ```bash
 docker compose up -d agent
@@ -78,43 +122,41 @@ docker compose up -d agent
 
 ## Allowed IPs
 
-To limit where an Agent can connect from, enter its IPs or CIDR ranges under **Allowed IPs** when you add or edit the Agent, one per line (up to 50). Leave the field empty to allow any IP. Changing the list disconnects a running Agent whose IP is no longer allowed.
+Restrict where an Agent can connect from under **Allowed IPs** in the Agent dialog:
 
-Connections from other IPs are rejected, but the Hub remembers the IP of the last attempt. Click **Add last seen IP** in the edit dialog to allow it with one click.
-
-The IP is checked against the client IP the Hub sees. If the Hub runs behind a reverse proxy, set [`TRUSTED_PROXIES`](/docs/configuration/env-variables#hub), otherwise every Agent appears with the IP of the proxy.
+- Enter up to **50** IPs or CIDR ranges, one per line. Leave empty to allow any IP.
+- Updating the list immediately disconnects an Agent whose current IP is no longer allowed.
+- Rejected IPs are remembered — click **Add last seen IP** in the edit dialog to allow the latest attempt.
+- Behind a reverse proxy, set [`TRUSTED_PROXIES`](/docs/configuration/env-variables#hub) so the Hub checks the real client IP instead of the proxy IP.
 
 ## Deleting an Agent
 
-Deleting an Agent removes it and all of its applications (including their history) from the Hub and disconnects the Agent. This also works while the Agent is offline, e.g. if the host no longer exists.
+Deleting an Agent removes it, its applications, and their history from the Hub, and disconnects the Agent. This works even while the Agent is offline.
 
 <Callout type="warn">
-	Deleting an Agent does **not** remove the containers of its applications from the host. If the
-	containers should be removed, delete the applications first while the Agent is still online
-	(applications can not be deleted while their Agent is offline), or remove them manually on the
-	host afterwards.
+	Deleting an Agent does **not** remove its containers on the host. Delete the applications first
+	while the Agent is online, or remove the containers manually on the host.
 </Callout>
 
 ## Agent Status
 
-| Status    | Meaning                                                                                       |
-| --------- | --------------------------------------------------------------------------------------------- |
-| `Online`  | Agent is connected and ready to receive deployments                                           |
-| `Offline` | Agent has disconnected or has not yet connected                                               |
-| `Error`   | Agent is connected but cannot reach its Docker daemon. Deployments fail until it is reachable |
+| Status    | Meaning                                                                     |
+| --------- | --------------------------------------------------------------------------- |
+| `Online`  | Connected and ready for deployments                                         |
+| `Offline` | Disconnected or not yet connected                                           |
+| `Error`   | Connected, but cannot reach the Docker daemon; deployments fail until fixed |
 
-If an Agent is offline, deployment dispatch fails immediately and the application is marked out-of-sync with an error. Deployments are not queued or retried automatically. Trigger the deployment again once the Agent is back online.
+Deployments to an offline Agent fail immediately and are not queued or retried. Trigger the deployment again once the Agent reconnects.
 
 ### Connection
 
-The Hub sends a ping to all Agents every 60 seconds. If the Agent does not hear from the Hub for about 150 seconds, it drops the connection and reconnects. When the Hub restarts, all Agents are marked offline until they reconnect.
-
-When an Agent disconnects, the health of its applications changes to `Unknown`, and deployments that were still running are marked as failed.
-
-Offline [notifications](/docs/advanced/notifications) are only sent after the Agent has been disconnected for 60 seconds, so short reconnects (e.g. Agent restarts or token rotation) do not trigger them.
+- **Keepalive**: the Hub pings every `60s`; Agents reconnect after ~`150s` without a response.
+- **Hub restart**: all Agents appear `Offline` until they reconnect.
+- **Disconnects**: application health changes to `Unknown` and in-progress deployments are marked failed.
+- **Notifications**: offline [notifications](/docs/advanced/notifications) wait `60s` so brief restarts or token rotations do not trigger alerts.
 
 ## Versions
 
-The Agents page shows the Agent and Docker version reported by each Agent. Agents that are older than the Hub are marked as outdated, and Agents older than the minimum version supported by the Hub as unsupported. See [Upgrading](/docs/setup/upgrading) for how to update an Agent.
+The Agents page lists each Agent's version alongside its Docker version. Agents behind the Hub are marked **outdated**, and Agents below the minimum supported version are marked **unsupported** — see [Upgrading](/docs/setup/upgrading).
 
 ![Agents page with versions and status](/assets/docs/agents-page.png?url)

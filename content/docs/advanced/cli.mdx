@@ -5,54 +5,41 @@ description: Hub command-line interface for backup, restore, and key management
 
 ## Hub
 
-The Hub binary includes a CLI for administrative tasks that cannot be performed through the web UI. Run any command with `--help` to see all available options.
+The Hub binary includes administrative commands unavailable in the web UI. Pass `--help` to any command to list its options.
 
-When using Docker, prefix commands with:
-
-```bash
-docker compose exec hub /app/hub <command>
-```
-
-Use `docker compose exec` while the Hub is running. Commands that require a stopped Hub (`import` and `key rotate`) are executed with `docker compose run --rm hub <command>` instead. The image entrypoint is already `/app/hub`, so the binary path must not be repeated there.
+- **While Hub is running:** `docker compose exec hub /app/hub <command>`
+- **While Hub is stopped** (`import`, `key rotate`): `docker compose run --rm hub <command>` (the image entrypoint is already `/app/hub`, so omit it)
 
 <Callout>
-	Most commands do not require an interactive terminal. For commands that require confirmation
-	`--yes`/`-y` can be used as CLI flag to confirm dangerous operations.
+	Most commands run non-interactively. Pass `--yes` / `-y` to confirm destructive operations without
+	a prompt.
 </Callout>
 
-### export
+### `export`
 
-Creates a consistent backup of the Hub database. The export uses SQLite's `VACUUM INTO` and is safe to run while the Hub is running.
+Creates a consistent SQLite backup (`VACUUM INTO`) while the Hub is running:
 
 ```bash
 hub export [--output <path>]
 ```
 
-| Flag             | Default                         | Description                     |
-| ---------------- | ------------------------------- | ------------------------------- |
-| `-o`, `--output` | `hub-export-YYYYMMDD-HHMMSS.db` | Output path for the backup file |
+| Flag             | Default                         | Description                                                       |
+| ---------------- | ------------------------------- | ----------------------------------------------------------------- |
+| `-o`, `--output` | `hub-export-YYYYMMDD-HHMMSS.db` | Backup path (relative paths resolve inside `data/`; no overwrite) |
 
-Relative paths are resolved inside the `data/` directory, absolute paths are used as given. The command refuses to overwrite an existing file.
-
-**Usage with Docker:**
+Run with Docker and copy the export from `./data/hub/`:
 
 ```bash
 docker compose exec hub /app/hub export
-```
-
-The file is created inside the container under `/app/data/`, which is mounted to `./data/hub/` on the host with the default `docker-compose.yml`. Copy it from there to include it in your backup strategy:
-
-```bash
 cp ./data/hub/hub-export-*.db ./backups/
 ```
 
-### import
+### `import`
 
-Restores a database from a backup file. The existing database is copied to a rollback file (`<database>-restore-<timestamp>.bak`) before the restore, so you can recover if something goes wrong. Backups created by a newer OrcaCD version are rejected.
+Restores the Hub database from a backup file. Saves a safety copy (`<database>-restore-<timestamp>.bak`) first and rejects backups from newer OrcaCD versions.
 
 <Callout type="warn">
-	The Hub server must be **stopped** before running import. All existing data is overridden by the
-	backup.
+	Stop the Hub before running `import`. All existing database data is overwritten.
 </Callout>
 
 ```bash
@@ -62,65 +49,49 @@ hub import <file> [--yes]
 | Argument / Flag | Description                   |
 | --------------- | ----------------------------- |
 | `<file>`        | Path to the backup `.db` file |
-| `-y`, `--yes`   | Skip the confirmation prompt  |
+| `-y`, `--yes`   | Skip confirmation prompt      |
 
-**Usage with Docker:**
-
-```bash
-# Copy the backup into the data directory of the hub
+```bash title="Restore with Docker"
 cp ./backups/hub-export-20240101-120000.db ./data/hub/
-
-# Stop the hub
 docker compose stop hub
-
-# Run import
 docker compose run --rm hub import data/hub-export-20240101-120000.db
-
-# Restart the hub
 docker compose up -d hub
 ```
 
-### key rotate
+### `key rotate`
 
-Re-encrypts all sensitive database fields with a new `APP_SECRET`. Use this when you need to rotate your encryption key.
+Re-encrypts all sensitive database fields under a new `APP_SECRET`.
 
 <Callout type="warn">
-	The Hub server must be **stopped** before rotating the key. Create a database backup first. If the
-	rotation fails, restore the backup, keep the old `APP_SECRET`, and retry.
+	Stop the Hub and export a backup first. If rotation fails, restore the backup with the old
+	`APP_SECRET` and retry.
 </Callout>
 
 ```bash
 hub key rotate [--old-secret <secret>] [--yes]
 ```
 
-| Flag           | Description                                                                   |
-| -------------- | ----------------------------------------------------------------------------- |
-| `--old-secret` | Previous `APP_SECRET` value. Can also be set via the `OLD_APP_SECRET` env var |
-| `-y`, `--yes`  | Skip the confirmation prompt                                                  |
+| Flag           | Description                                                    |
+| -------------- | -------------------------------------------------------------- |
+| `--old-secret` | Previous `APP_SECRET` (alternatively set `OLD_APP_SECRET` env) |
+| `-y`, `--yes`  | Skip confirmation prompt                                       |
 
-**Usage with Docker:**
-
-```bash
-# 1. Create a backup
+```bash title="Rotate APP_SECRET with Docker"
 docker compose exec hub /app/hub export
-
-# 2. Stop the hub
 docker compose stop hub
-
-# 3. Rotate the key (set the NEW APP_SECRET in .env first)
-docker compose run --rm \
-  -e OLD_APP_SECRET=<old-secret> \
-  hub key rotate
-
-# 4. Restart the hub with the new APP_SECRET
+# Set the NEW APP_SECRET in .env first
+docker compose run --rm -e OLD_APP_SECRET=<old-secret> hub key rotate
 docker compose up -d hub
 ```
 
-After a successful rotation, all agent tokens and user sessions signed with the old secret are invalidated. Users need to log in again and agents need their tokens re-issued. Passkeys are re-encrypted with the new secret and keep working, as do [API tokens](/docs/advanced/api-tokens).
+After rotation:
 
-### reset-passkeys
+- All user sessions and Agent tokens signed with the old secret are invalidated (users sign in again; re-issue Agent tokens).
+- Passkeys and [API tokens](/docs/advanced/api-tokens) are re-encrypted and continue working.
 
-Removes all passkeys of a local user, signs them out on all devices and prints a single-use enrollment code, which is valid for 24 hours. See [Account Recovery](/docs/troubleshooting/account-recovery) for full details. The command can be run while the Hub is running.
+### `reset-passkeys`
+
+Deletes all passkeys for a local user, signs them out everywhere, and prints a 24-hour enrollment code (safe while Hub is running). See [Account Recovery](/docs/troubleshooting/account-recovery).
 
 ```bash
 hub reset-passkeys --email <email>
@@ -132,24 +103,24 @@ hub reset-passkeys --id <user-id>
 | `--email` | Email address of the user |
 | `--id`    | ID of the user            |
 
-Exactly one of `--email` or `--id` must be provided. Users that only log in via SSO can not be reset.
+Pass exactly one of `--email` or `--id`. SSO-only accounts cannot be reset.
 
-### openapi
+### `openapi`
 
-Prints the [OpenAPI spec](/docs/api-reference) of the REST API of this Hub version as JSON. It needs no configuration or database.
+Outputs the Hub's REST API [OpenAPI spec](/docs/api-reference) as JSON without needing configuration or a database:
 
 ```bash
 docker compose exec hub /app/hub openapi > openapi.json
 ```
 
-### version
+### `version`
 
-Prints the version of the Hub. Also available as `--version`/`-v`.
+Prints the Hub version (also `--version` / `-v`).
 
-### healthcheck
+### `healthcheck`
 
-Checks whether the Hub is running and healthy. This is used by the Docker healthcheck of the image.
+Checks Hub health (used by the Docker image's `HEALTHCHECK`).
 
 ## Agent
 
-The Agent CLI only provides the `version` and `healthcheck` commands. The `healthcheck` command is used by the Docker healthcheck of the image and reports the Agent as healthy once it is connected to the Hub.
+The Agent binary provides only `version` and `healthcheck` (reports healthy once connected to the Hub).

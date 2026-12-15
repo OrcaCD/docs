@@ -3,128 +3,108 @@ title: Common Issues
 description: Solutions to frequently encountered problems
 ---
 
-## Setup code is missing in the Hub logs
+## Hub & Authentication
 
-**Symptoms:** `docker compose logs hub` does not show a setup code for the first admin account.
+### Setup code is missing in the Hub logs
 
-**Checks:**
+**Symptoms:** `docker compose logs hub` does not print a setup code for the first admin account.
 
-1. The setup code is only printed as long as no user exists. If an account was already created, log in or [recover the account](/docs/troubleshooting/account-recovery).
-2. The setup code is logged with the `warn` level. Make sure `LOG_LEVEL` is not set to `error` or `fatal`.
-3. A new setup code is generated on every start of the Hub. Always use the code from the latest start.
+1. Setup codes only print when no users exist yet — if an account exists, sign in or [recover it](/docs/troubleshooting/account-recovery).
+2. Setup codes log at `warn` level — ensure `LOG_LEVEL` is not `error` or `fatal`.
+3. Every Hub restart generates a new code; always use the latest one.
 
-## Agent stays Offline after connecting
+### Hub is not accessible / returns 502
 
-**Symptoms:** The Agent is running but shows as **Offline** in the Hub UI.
+1. Confirm the container is running: `docker compose ps`.
+2. Inspect Hub logs: `docker compose logs hub`.
+3. Verify your reverse proxy targets the Hub port (default `8080`).
+4. Check `TRUSTED_PROXIES` includes your proxy's IP or CIDR range.
 
-**Checks:**
+### Hub does not start: "passkeys require HTTPS in `APP_URL`"
 
-1. Verify `HUB_URL` in the Agent's `agent.env` is correct and reachable from the Agent's host.
-2. Confirm the `AUTH_TOKEN` matches the token generated for that Agent in the Hub UI.
-3. Check Agent logs: `docker compose logs agent` and look for connection errors.
-4. If the Hub is behind a reverse proxy, make sure WebSocket upgrades are forwarded correctly. See the [Reverse Proxy guide](/docs/guides/reverse-proxy).
-5. If the logs show `token is missing signing-key segment`, the token is outdated. [Rotate the token](/docs/advanced/architecture/agents#rotating-an-agent-token) in the Hub UI and update `AUTH_TOKEN`.
-6. If the Hub uses a self-signed certificate or a certificate from a private CA, mount the CA certificate into the Agent container and set `CA_CERT_FILE` to its path.
-7. After changing the `agent.env` file, recreate the container with `docker compose up -d agent`. A plain restart does not reload the env file.
+[Passkeys](/docs/advanced/passkeys) require HTTPS. Point `APP_URL` at your `https://` [reverse proxy](/docs/guides/reverse-proxy), or use `http://localhost` for local testing.
 
-## Agent logs "found the hub's secrets in the agent environment"
+### Passkey login fails
 
-The Agent received `APP_SECRET` or `OLD_APP_SECRET`, usually because it shares the `.env` file with the Hub. The Agent removes these variables at startup, so deployed applications can not read them, but you should give the Agent its own env file:
+1. Access OrcaCD via the exact `APP_URL` domain (passkeys are bound to that origin and fail on other domains or IPs).
+2. If the prompt timed out or was canceled, retry — requests expire after a few minutes.
+3. If passkeys are lost, [reset them](/docs/troubleshooting/account-recovery).
 
-1. Create an `agent.env` file next to your `docker-compose.yml` and move `HUB_URL`, `AUTH_TOKEN` and all other Agent settings from `.env` into it.
-2. Change `env_file: .env` to `env_file: agent.env` in the `agent` service.
+### Cannot log in after enabling OIDC / disabling local auth
+
+Remove `DISABLE_LOCAL_AUTH` from the Hub's `.env` and restart the Hub. If the admin account has no passkey, run `hub reset-passkeys` — see [Account Recovery](/docs/troubleshooting/account-recovery).
+
+## Agents
+
+### Agent stays Offline after connecting
+
+**Symptoms:** The Agent container is running, but shows as **Offline** in the Hub UI.
+
+1. Confirm `HUB_URL` in `agent.env` is reachable from the Agent host and `AUTH_TOKEN` matches the Hub UI.
+2. Check logs with `docker compose logs agent`.
+3. Ensure your [reverse proxy](/docs/guides/reverse-proxy) forwards WebSocket upgrades.
+4. If logs show `token is missing signing-key segment`, [rotate the token](/docs/advanced/architecture/agents#rotating-an-agent-token) and update `AUTH_TOKEN`.
+5. For self-signed or private CA Hubs, mount the CA certificate and set `CA_CERT_FILE`.
+6. After editing `agent.env`, recreate the container (`docker compose up -d agent`) — a restart does not reload env files.
+
+### Agent logs "found the hub's secrets in the agent environment"
+
+The Agent detected `APP_SECRET` or `OLD_APP_SECRET` because it shares `.env` with the Hub. It strips them at startup, but you should isolate the Agent's env file:
+
+1. Move `HUB_URL`, `AUTH_TOKEN`, and other Agent variables into a separate `agent.env`.
+2. Point the `agent` service's `env_file` to `agent.env` in `docker-compose.yml`.
 3. Recreate the Agent with `docker compose up -d agent`.
 
-## Hub is not accessible / returns 502
+## Deployments
 
-**Checks:**
+### Deployment is stuck in "Syncing"
 
-1. Confirm the Hub container is running: `docker compose ps`
-2. Check Hub logs: `docker compose logs hub`
-3. Verify your reverse proxy is forwarding to the correct port (default: `8080`).
-4. If you set `TRUSTED_PROXIES`, confirm the proxy's IP is included. An incorrect value can cause the Hub to reject requests.
+**Symptoms:** An application stays in `Syncing` indefinitely.
 
-## Deployment is stuck in "Syncing"
+1. Confirm the Agent is **Online** and inspect `docker compose logs agent` for Compose pull/up errors.
+2. Ensure Docker socket access is enabled (`use_api_socket: true` in the default `docker-compose.yml`).
+3. For private registries (`no credentials for <registry> found in the agent's Docker config`), run `docker login` on the Agent host as the user starting the Agent, then recreate it with `docker compose up -d agent`.
 
-**Symptoms:** An application stays in the `syncing` state indefinitely.
+### Deployment fails with permission denied during symlink checks
 
-**Checks:**
+**Symptoms:** Deploy fails with `could not be checked for symlinks` and `permission denied` (e.g., `/deployments/my-app/data/app`).
 
-1. Verify the Agent is online.
-2. Check Agent logs for errors during the Docker Compose up/pull step.
-3. Ensure the Agent has access to the Docker API (`use_api_socket: true` in the default `docker-compose.yml`).
-4. If the Compose file references private images, run `docker login` for the registry on the Agent host, as the user that starts the Agent, and recreate the Agent with `docker compose up -d agent`. With `use_api_socket`, Docker passes the registry credentials of that user to the Agent. The error `no credentials for <registry> found in the agent's Docker config` means that the Agent has no credentials for this registry.
+The Agent inspects every parent directory of bind mount sources to block symlink escapes. Because the default Agent drops all Linux capabilities, even root cannot traverse container-owned `0700`/`0750` directories.
 
-## Deployment fails with permission denied during symlink checks
+**Fix (choose one):**
 
-**Symptoms:** A deployment or redeployment fails with `could not be checked for symlinks` and `permission denied`, for example when a bind mount source is `/deployments/my-app/data/app`.
+1. **Preferred — adjust permissions/ACLs:** grant the Agent search access on the affected parent directories (matching the container's UID/GID) without making app data world-readable or world-writable.
+2. **Alternative — grant `DAC_READ_SEARCH`:** add the capability to the `agent` service and force-recreate it (`docker compose up -d --force-recreate agent`):
 
-Application containers can create directories owned by their own UID or GID with restrictive permissions, such as `0700` or `0750`. The Agent must be able to search every parent directory to inspect the mount source. The default Agent configuration drops all Linux capabilities, so running as root alone does not bypass these permissions.
-
-The symlink checks prevent an application from creating a symlink in a writable bind mount and using it as a mount source on a later deployment to access paths outside its own directory. A path that cannot be inspected is rejected.
-
-**Solutions:**
-
-1. Prefer adjusting ownership, group membership or an ACL on the affected parent directories so the Agent can search them. Check every parent of the path named in the error and account for the UID and GID used by the application container. Avoid making application data world-readable or world-writable.
-2. If those permissions cannot be changed, explicitly add `DAC_READ_SEARCH` to the **Agent service's** Compose configuration. Merge this into the existing service, keeping its other settings:
-
-   ```yaml
-   services:
-     agent:
-       cap_drop:
-         - ALL
-       cap_add:
-         - DAC_READ_SEARCH
-   ```
-
-3. After changing the Agent's Compose configuration, recreate it with `docker compose up -d --force-recreate agent`, then retry the deployment. A plain restart does not apply capability changes.
+```yaml title="docker-compose.yml"
+services:
+  agent:
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_READ_SEARCH
+```
 
 <Callout type="warn">
-	`DAC_READ_SEARCH` bypasses file read and directory read/search permissions for **all files
-	accessible to the Agent**, not just the deployments directory. It does not bypass write
-	permissions. This capability is disabled by default; enable it only if you accept that broader
-	read access. Symlink checks remain enabled.
+	`DAC_READ_SEARCH` bypasses read/search permissions on **all** files accessible to the Agent (not
+	just `/deployments`), though write checks and symlink validation stay active. Prefer fixing
+	permissions or using `DAC_READ_SEARCH` over bypassing all checks with `ALLOWED_PRIVILEGED_APPS`.
 </Callout>
 
-Adding the application to `ALLOWED_PRIVILEGED_APPS` skips all deployment security policy checks. Prefer fixing directory access or explicitly granting the capability instead of bypassing the policy for this error.
+## Repositories & Webhooks
 
-## Repository sync fails with authentication error
+### Repository sync fails with authentication error
 
-**Symptoms:** Sync status shows `failed` with an authentication error.
+1. Verify the token has not expired or been revoked.
+2. Confirm scopes: `read_repository` (GitLab) or `Contents: read` (GitHub).
+3. Update credentials under the repository's **Authentication** settings (OrcaCD validates the connection before saving).
 
-**Checks:**
+### Webhook sync not triggering
 
-1. Confirm the auth token is still valid and has not expired or been revoked.
-2. For token auth, verify the token has `read_repository` (GitLab) or `Contents: read` (GitHub) permissions.
-3. Update the token in the repository settings under **Authentication**. OrcaCD tests the connection before saving and shows an error if the credentials are invalid.
-
-## Webhook sync not triggering
-
-**Symptoms:** Pushes to the repository do not trigger a sync.
-
-**Checks:**
-
-1. Confirm the webhook URL and secret in your Git provider match what OrcaCD shows in the repository settings. OrcaCD responds with `401` for unknown repositories, wrong secrets and repositories whose sync type is not **Webhook**. See [Webhooks](/docs/configuration/webhooks#responses-and-rate-limits).
-2. Check that the Hub is publicly reachable on the configured `APP_URL`.
-3. Review the webhook delivery logs in your Git provider (GitHub: Settings → Webhooks → Recent Deliveries) to see if the request reached the Hub.
-4. Verify the webhook is configured to send **push** events.
-
-## Hub does not start: "passkeys require HTTPS in APP_URL"
-
-[Passkeys](/docs/advanced/passkeys) only work over HTTPS. Set `APP_URL` to the `https://` URL of your [reverse proxy](/docs/guides/reverse-proxy). For local testing, `http://localhost` is allowed as well.
-
-## Passkey login fails
-
-**Checks:**
-
-1. Open OrcaCD with the exact URL from `APP_URL`. Passkeys are bound to this domain and don't work on other domains or IP addresses.
-2. If the browser shows that the request was canceled or timed out, try again. A passkey request is only valid for a few minutes.
-3. If the passkeys of a user are lost, [reset them](/docs/troubleshooting/account-recovery).
-
-## Cannot log in after enabling OIDC / disabling local auth
-
-If you locked yourself out by disabling passkey login with `DISABLE_LOCAL_AUTH`, remove the variable and restart the Hub. If the admin account has no passkey anymore, [reset its passkeys](/docs/troubleshooting/account-recovery) with `hub reset-passkeys`.
+1. Confirm the webhook URL, secret, and **Webhook** sync type match in OrcaCD (`401` covers bad IDs, wrong secrets, and disabled webhooks — see [Webhooks](/docs/configuration/webhooks#responses-and-rate-limits)).
+2. Verify `APP_URL` is publicly reachable from your Git provider.
+3. Inspect recent webhook deliveries in your Git provider and confirm **Push** events are enabled.
 
 ---
 
-If your issue is not listed here, please report it in [GitHub Issues](https://github.com/OrcaCD/orca-cd/issues/new?template=bug.yml).
+Issue not listed? Open a report on [GitHub Issues](https://github.com/OrcaCD/orca-cd/issues/new?template=bug.yml).

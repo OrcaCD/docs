@@ -3,7 +3,7 @@ title: Notifications
 description: Setting up notifications for applications, agents and repositories in OrcaCD
 ---
 
-OrcaCD can send notifications when something happens to your applications, agents or repositories, for example when a deployment fails, an application becomes unhealthy or an agent goes offline. Each notification selects the events it should be sent for and the resources it covers.
+Send alerts when deployments fail, applications turn unhealthy, agents disconnect, or repository syncs fail. Each notification picks which events and resources it covers.
 
 ## Supported Providers
 
@@ -17,52 +17,48 @@ OrcaCD can send notifications when something happens to your applications, agent
 
 ## Events
 
-Each notification selects the events it is sent for: deployments, image updates, syncs, health changes and rollbacks of applications, agents going offline and coming back, and failed or recovered repository syncs. A notification only fires if the event is selected **and** the resource is covered (see [Notification Scope](#notification-scope)).
+Choose from application events (deployments, image updates, syncs, health changes, rollbacks), agent connectivity events, and repository sync events. Alerts fire only when both the event **and** resource are covered ([Notification Scope](#notification-scope)).
 
-To avoid noise, OrcaCD only notifies on changes:
+To avoid alert fatigue, OrcaCD notifies only on state transitions:
 
-- Health events fire when an application goes from healthy to unhealthy, degraded or stopped, and when it is healthy again.
-- An agent is reported offline after it has been disconnected for one minute.
-- A failing repository sync notifies once, and again when it recovers.
+- **Health**: fires when transitioning from healthy to unhealthy/degraded/stopped, and again on recovery.
+- **Agents**: fires offline after 1 minute disconnected, and again on reconnect.
+- **Repositories**: fires once on sync failure, and again when sync recovers.
 
 ## Creating a Notification
 
-Navigate to **Notifications**, click **Add Notification** and pick where the notifications should be sent, e.g. Discord or email. Then follow the dialog. In the events step, all events are preselected but no resources are, so pick resources or turn on the "All ..." switch in every tab you want notifications for (see [Notification Scope](#notification-scope)).
-
-Before saving, the hub sends a test notification with the entered configuration. The notification is only saved if the test message was delivered. Otherwise, the error is shown in the dialog and nothing is saved.
+1. Open **Notifications**, click **Add Notification**, and select a provider.
+2. Enter the provider config, then pick events and resources (all events are preselected, but resources start unselected — toggle **All ...** or pick items per tab).
+3. Click save. The Hub sends a test message first and only saves if delivery succeeds.
 
 ## Managing Notifications
 
-After creation, only **Enabled**, the selected events and the scope can be edited. To change the name, type or provider configuration, delete the notification and create a new one. **Send Test** in the row menu also works for disabled notifications.
-
-The **Status** column shows the result of the last delivery attempt. Delivery errors are logged by the hub. Credentials are removed from error messages: URLs are reduced to their scheme and host, so webhook tokens, passwords and API keys are not exposed.
+- **Editable fields**: only **Enabled**, selected events, and scope can change after creation. Recreate the notification to change its name, type, or provider config.
+- **Testing**: **Send Test** in the row menu also works on disabled notifications.
+- **Status & redaction**: the **Status** column shows the last delivery result; logged errors strip credentials and reduce URLs to scheme and host.
 
 ## Notification Scope
 
-The events and the covered resources are selected per resource type in the **Applications**, **Agents** and **Repositories** tabs. Either turn on the "All ..." switch to cover every resource of that type, including ones created later, or select individual resources.
+Configure events and covered resources per tab (**Applications**, **Agents**, **Repositories**):
 
-When the "All" switch is on, any individually selected resources of that type are discarded on save. If you turn the switch off again later, you need to select the resources again.
-
-A notification is sent when the notification is enabled, the event is selected, and the affected resource is covered by the switch or the picker of the matching tab. For example, a notification with **Deployment failed** selected and **All Applications** turned on, but no agent events selected, only reports failed deployments.
+- Toggle **All ...** to cover every existing and future resource of that type (discarding any manual selections on save).
+- Or pick individual resources for targeted channels.
+- Combine a global "All" notification with per-resource notifications to route alerts to different channels.
 
 ![Notification events and scope](/assets/docs/create-notification.png?url)
 
-You can combine notifications: use one notification with the "All" switches for a global channel, and add separate notifications that cover only specific resources for channels that should only receive specific alerts.
-
 ## Network Access
 
-All notification traffic goes through OrcaCD's SSRF protection, including SMTP connections. Connections to private, loopback and link-local addresses are blocked. If you run a self-hosted target on a private IP, for example a Gotify server, an SMTP relay or a webhook receiver in your local network, add its IP or CIDR range to [`ALLOWED_INTERNAL_IPS`](/docs/configuration/env-variables).
+All outbound notification traffic — including SMTP — goes through SSRF protection, blocking private, loopback, and link-local IPs. Add self-hosted targets (such as Gotify, local SMTP, or internal webhooks) to [`ALLOWED_INTERNAL_IPS`](/docs/configuration/env-variables).
 
 ## Provider Configuration
 
-Most providers only need a webhook URL or the server and credentials of the service. Some notes:
-
-- **Discord**: Copy the webhook URL under **Server Settings → Integrations → Webhooks**.
-- **Slack**: Create an [Incoming Webhook](https://api.slack.com/messaging/webhooks). Only `https://hooks.slack.com/services/...` URLs are accepted. The bot name and icon are configured in your Slack app.
-- **Microsoft Teams**: Create an [Incoming Webhook connector](https://support.microsoft.com/en-US/Workflows/send-messages-in-teams-using-incoming-webhooks) in your channel. The URL must use `https`.
-- **Gotify**: Create an application token under **Apps** in the Gotify UI.
-- **Email (SMTP)**: Enter the host without scheme or port. **Use TLS** enables STARTTLS and is on by default. Multiple recipients can be separated by commas or new lines.
-- **Generic Webhook**: Sends a `POST` request with `Content-Type: application/json` and the notification text in the `message` field. Additional headers are entered one per line as `Header-Name: value`.
+- **Discord**: copy the webhook URL from **Server Settings → Integrations → Webhooks**.
+- **Slack**: create an [Incoming Webhook](https://api.slack.com/messaging/webhooks) (`https://hooks.slack.com/services/...` only); configure name and icon in Slack.
+- **Microsoft Teams**: create an `https` [Incoming Webhook connector](https://support.microsoft.com/en-US/Workflows/send-messages-in-teams-using-incoming-webhooks).
+- **Gotify**: create an app token under **Apps** in Gotify.
+- **Email (SMTP)**: enter the host without scheme or port; **Use TLS** (STARTTLS) is on by default; separate recipients with commas or newlines.
+- **Generic Webhook**: sends `POST` with `Content-Type: application/json` and optional custom headers (`Header-Name: value`, one per line):
 
 ```json title="Generic Webhook body"
 {
@@ -72,11 +68,9 @@ Most providers only need a webhook URL or the server and credentials of the serv
 
 ### Custom (Shoutrrr)
 
-For any service supported by [Shoutrrr](https://shoutrrr.nickfedor.com/) that doesn't have a dedicated provider, enter the raw Shoutrrr URL directly. The URL must use a Shoutrrr service scheme, not `http` or `https`.
+Enter any [Shoutrrr](https://shoutrrr.nickfedor.com/) service URL directly (must use a Shoutrrr scheme, not `http`/`https`):
 
-```
+```text
 pushover://token@user
 ntfy://topic@ntfy.sh
 ```
-
-Refer to the [Shoutrrr documentation](https://shoutrrr.nickfedor.com/) for the URL format of each service.

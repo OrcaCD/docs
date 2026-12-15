@@ -3,15 +3,15 @@ title: Environment Files
 description: Manage the variables and secrets of your applications without committing them to Git
 ---
 
-Secrets like database passwords don't belong in your repository. With OrcaCD you keep them in env files on the Agent and edit them in the UI under **Settings → Environment Variables** of an application.
+Keep secrets out of Git by managing application env files under **Settings → Environment Variables**.
 
-The values are sent encrypted to the Agent and stored only in the env files next to the Compose file. They are never stored in the Hub database.
+Values are transmitted encrypted to the Agent and stored only alongside the deployed Compose file — never in the Hub database.
 
 ![Environment variables of an application](/assets/docs/application-environment.png?url)
 
 ## Declaring Env Files
 
-OrcaCD manages the env files that the services of your Compose file reference with `env_file`:
+OrcaCD discovers env files referenced with `env_file` in your Compose file:
 
 ```yaml title="compose.yaml"
 services:
@@ -20,16 +20,17 @@ services:
     env_file: .env
 ```
 
-The file has to be inside the directory of the application. If it doesn't exist yet, the Agent creates an empty one on the first deployment. Commit the change and sync the application, then the file shows up in the settings.
+- The file path must stay inside the application's deployment directory.
+- Missing files are created empty on first deploy — commit, sync, and edit them in the UI.
 
 ## Variables and Secrets
 
-Each entry is either a variable or a secret:
+Each entry is treated as either a variable or a secret:
 
-- **Variables** are shown in plain text and can be edited.
-- **Secrets** are never sent back to the Hub. You can only replace or delete them.
+- **Variables**: displayed in plain text and editable in place.
+- **Secrets**: write-only (never sent back to the Hub); you can only replace or delete them.
 
-Entries are secrets unless the line above them is the comment `# orcacd:public`, so values that already exist in an env file are treated as secrets.
+All entries default to secrets unless immediately preceded by `# orcacd:public`:
 
 ```bash title=".env"
 # orcacd:public
@@ -39,10 +40,10 @@ DATABASE_PASSWORD=super-secret
 
 ## Saving Changes
 
-Changes are collected until you click **Save & redeploy**. OrcaCD then writes all env files and redeploys the application, so the containers pick up the new values. If someone else changed the values in the meantime, reload the page and apply your changes again.
-
-To move an existing setup to OrcaCD, click **Import** and drop, paste or choose a `.env` file. You can pick which entries to import, and entries that are not in the file stay as they are.
+- Edits stay pending until you click **Save & redeploy**, which writes all env files and restarts containers with the new values.
+- If someone else edits values concurrently, reload the page before reapplying changes.
+- Click **Import** to drop, paste, or select an existing `.env` file; unselected keys remain untouched.
 
 <Callout>
-	The Agent has to be online to show or change the values, because they only exist on the Agent.
+	The Agent must be online to view or edit values because env files live only on the Agent host.
 </Callout>

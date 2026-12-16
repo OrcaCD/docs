@@ -1,0 +1,124 @@
+---
+title: Terraform and OpenTofu
+description: Manage OrcaCD repositories, applications, notifications, and agents as code
+---
+
+The `orcacd/orcacd` provider manages Git repositories, Compose applications, notifications, and agents on your OrcaCD Hub. It can also look up existing resources by ID or name and import them into state.
+
+## Connect to the Hub
+
+Create an [API token](/docs/advanced/api-tokens) under **Settings → API Tokens** with the scopes your configuration needs:
+
+- For the example below, allow reading agents and managing repositories and applications.
+- Repository access must include read permissions because registering an application reads its source.
+
+Set `ORCACD_URL` to your Hub base URL and `ORCACD_TOKEN` to the API token (pass `ORCACD_TOKEN` from your secret store in CI):
+
+```bash
+export ORCACD_URL="https://orcacd.example.com"
+```
+
+## Register a Compose Application
+
+This example uses an existing agent named `docker-host` and a repository whose `main` branch contains `compose.yaml`. Replace the agent name and repository URL with your own.
+
+```hcl title="main.tf"
+terraform {
+  required_providers {
+    orcacd = {
+      source = "orcacd/orcacd"
+    }
+  }
+}
+
+data "orcacd_agent" "docker" {
+  name = "docker-host"
+}
+
+resource "orcacd_repository" "stack" {
+  url          = "https://github.com/example/compose-stacks"
+  git_provider = "github"
+  sync_type    = "manual"
+}
+
+resource "orcacd_application" "stack" {
+  name          = "example-stack"
+  repository_id = orcacd_repository.stack.id
+  agent_id      = data.orcacd_agent.docker.id
+  branch        = "main"
+  path          = "compose.yaml"
+}
+```
+
+Once the provider is available in your registry, initialize and apply:
+
+```bash tab="Terraform"
+terraform init
+terraform plan
+terraform apply
+```
+
+```bash tab="OpenTofu"
+tofu init
+tofu plan
+tofu apply
+```
+
+Key notes for production usage:
+
+- Constrain the provider version in `required_providers` and commit `.terraform.lock.hcl`.
+- To test an unreleased provider, follow the [local build instructions](https://github.com/OrcaCD/terraform-provider-orcacd#try-a-local-build).
+- `orcacd_application` manages registration only. Configure settings such as image polling and rollbacks in OrcaCD.
+- Keep the Agent connected when destroying or moving an application so the Hub can remove its previous deployment.
+
+## Import an Existing Resource
+
+<Steps>
+<Step>
+
+Write a resource block that matches the existing object in OrcaCD.
+
+</Step>
+<Step>
+
+Find the resource ID in OrcaCD or with the matching provider data source, then import it and run a plan to check for drift:
+
+```bash tab="Terraform"
+terraform import orcacd_application.stack APPLICATION_ID
+terraform plan
+```
+
+```bash tab="OpenTofu"
+tofu import orcacd_application.stack APPLICATION_ID
+tofu plan
+```
+
+</Step>
+</Steps>
+
+Agents, repositories, and notifications can be imported the same way:
+
+- The Hub displays agent tokens only when issued.
+- Omit `config_json` when adopting an existing notification because the Hub keeps that configuration private.
+
+<Callout type="warn" title="Sensitive state">
+	Agent tokens and notification credentials created through Terraform can be stored in state.
+	Restrict access to state files and saved plans.
+</Callout>
+
+## Next Steps
+
+<Cards>
+	<Card
+		title="Provider Reference"
+		href="https://github.com/OrcaCD/terraform-provider-orcacd/tree/main/docs"
+	>
+		Full resource and data source schema documentation.
+	</Card>
+	<Card
+		title="Quickstart Example"
+		href="https://github.com/OrcaCD/terraform-provider-orcacd/tree/main/examples/quickstart"
+	>
+		Complete example configuration including a notification.
+	</Card>
+</Cards>

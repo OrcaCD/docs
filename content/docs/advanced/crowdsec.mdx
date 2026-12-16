@@ -62,7 +62,7 @@ Assumes CrowdSec and a [bouncer](https://docs.crowdsec.net/u/bouncers/intro) (Ng
 
 ### Read the Hub log [step]
 
-Add an acquisition file under `/etc/crowdsec/acquis.d/` (if CrowdSec runs in Docker, mount `/var/run/docker.sock` read-only):
+Add an acquisition file under `/etc/crowdsec/acquis.d/` so CrowdSec reads the Hub container logs:
 
 ```yaml title="/etc/crowdsec/acquis.d/orcacd.yaml"
 source: docker
@@ -72,9 +72,14 @@ labels:
   type: orcacd
 ```
 
+<Callout>
+	If CrowdSec runs in Docker itself, mount the Docker socket (`/var/run/docker.sock`) read-only into
+	the CrowdSec container.
+</Callout>
+
 ### Add the parser [step]
 
-Extract JSON security fields and skip non-security log lines:
+Create the parser configuration file under `/etc/crowdsec/parsers/s01-parse/` to extract JSON security fields and skip non-security log lines:
 
 ```yaml title="/etc/crowdsec/parsers/s01-parse/orcacd-logs.yaml"
 onsuccess: next_stage

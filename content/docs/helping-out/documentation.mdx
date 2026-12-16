@@ -9,7 +9,7 @@ The OrcaCD docs live in the [OrcaCD/docs repository](https://github.com/OrcaCD/d
 
 - Pages are MDX files under `content/docs/`.
 - Sidebar order is configured via `meta.json` in `content/docs/` and each section folder.
-- `content/docs/api-reference/` is generated automatically from the OpenAPI spec (`pnpm run generate:api`) — do not edit it by hand.
+- `content/docs/api-reference/` is generated automatically from the OpenAPI spec (`pnpm run generate:api`). Do not edit generated endpoint pages by hand.
 
 Run the site locally:
 
@@ -54,9 +54,10 @@ Run `pnpm run dev` and preview at `http://localhost:3000/docs/<section>/<slug>`.
 
 Keep pages scannable for developers:
 
-- Keep paragraphs to 1–2 short sentences (under 40 words).
+- Keep paragraphs to 1 to 2 short sentences (under 40 words).
+- Use plain punctuation: avoid em dashes, en dashes, and semicolons in prose.
 - Use bullet lists, tables, and code blocks instead of long prose blocks.
-- Put CLI commands, flags, and config keys in inline code — including in headings.
+- Put CLI commands, flags, and config keys in inline code, including in headings.
 
 These MDX components are available globally without imports (see the [Fumadocs UI docs](https://www.fumadocs.dev/docs/ui/components)):
 

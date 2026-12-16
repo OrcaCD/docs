@@ -24,7 +24,7 @@ Create a new application in your Pocket ID dashboard and leave the callback URL 
 
 1. Open **Admin → SSO Providers** and click **Add Provider**.
 2. Enter a display name (e.g., `Pocket ID`), issuer URL, client ID, and client secret.
-3. Click **Create Provider**. The Hub validates the issuer discovery document before saving — see [Provider settings](#provider-settings).
+3. Click **Create Provider**. The Hub validates the issuer discovery document before saving (see [Provider settings](#provider-settings)).
 
 ![OrcaCD OIDC Configuration](/assets/docs/orca-sso-registration.png?url)
 
@@ -41,26 +41,26 @@ Copy the **Callback URL** shown in the provider list (`<APP_URL>/api/v1/auth/oid
 
 ## Provider Settings
 
-When saved, the Hub fetches `<issuer>/.well-known/openid-configuration` (failing if unreachable). Client secrets are stored encrypted; leave the field blank when editing to keep the current secret.
+When saved, the Hub fetches `<issuer>/.well-known/openid-configuration` (failing if unreachable). Client secrets are stored encrypted. Leave the field blank when editing to keep the current secret.
 
 Default provider options (all enabled by default):
 
-- **Enabled**: hides the provider when off; disabling or deleting a provider signs out all linked users.
+- **Enabled**: hides the provider when off. Disabling or deleting a provider signs out all linked users.
 - **Require verified emails**: requires `email_verified=true` from the provider.
-- **Allow auto signup**: creates OrcaCD accounts on first login; when off, only existing users can log in.
-- **Groups claim** _(optional)_: maps provider groups to roles — see [OIDC group mapping](/docs/advanced/roles#oidc-group-mapping).
+- **Allow auto signup**: creates OrcaCD accounts on first login. When off, only existing users can log in.
+- **Groups claim** _(optional)_: maps provider groups to roles. See [OIDC group mapping](/docs/advanced/roles#oidc-group-mapping).
 
 ### Self-Hosted Providers on Private Networks
 
-The Hub fetches discovery metadata, tokens, and userinfo directly from the issuer. SSRF protection blocks private IPs (such as `192.168.x.x` or `10.x.x.x`) by default — add your provider's IP or CIDR to `ALLOWED_INTERNAL_IPS` in the Hub's `.env` ([environment variables](/docs/configuration/env-variables)).
+The Hub fetches discovery metadata, tokens, and userinfo directly from the issuer. SSRF protection blocks private IPs (such as `192.168.x.x` or `10.x.x.x`) by default. Add your provider's IP or CIDR to `ALLOWED_INTERNAL_IPS` in the Hub's `.env` ([environment variables](/docs/configuration/env-variables)).
 
 ## How SSO Users Are Handled
 
 - **Login flow**: Authorization Code flow with PKCE (`S256`), `state`, and `nonce`.
 - **Profile data**: reads email (required), name, and picture from the ID token, falling back to the userinfo endpoint if `email` or `email_verified` is missing.
-- **Account linking**: first login links to an existing account (including passkey/admin accounts) with the same email; subsequent logins match by provider user ID and sync name/email on every sign-in.
+- **Account linking**: first login links to an existing account (including passkey/admin accounts) with the same email. Subsequent logins match by provider user ID and sync name and email on every sign-in.
 - **Unverified email changes**: self-changed emails are not auto-linked and fail with _"Your account could not be linked. Please contact an administrator."_ An admin must update the email to a different value in **User Management** to clear the unverified flag (re-saving the same address does not clear it).
-- **Roles**: assigned via [OIDC group mapping](/docs/advanced/roles#oidc-group-mapping) or **Admin → User Management**; unmapped new users get the `User` role.
+- **Roles**: assigned via [OIDC group mapping](/docs/advanced/roles#oidc-group-mapping) or **Admin → User Management**. Unmapped new users get the `User` role.
 
 <Callout type="warn">
 	Because SSO links accounts by email, only disable **Require verified emails** if your provider

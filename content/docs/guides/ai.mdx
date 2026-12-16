@@ -5,7 +5,7 @@ description: Connect AI coding agents like Claude Code and Codex to OrcaCD with 
 
 Connect AI coding agents to OrcaCD through the Hub's built-in MCP server and the [OrcaCD/skills](https://github.com/OrcaCD/skills) plugin.
 
-- **MCP server**: lets agents inspect applications, agents, warnings, and deploy errors — and deploy after showing a diff preview.
+- **MCP server**: lets agents inspect applications, agents, warnings, and deploy errors, and deploy after showing a diff preview.
 - **Skills**: guide agents in writing policy-compliant Compose files, fixing failed deploys, and setting up or migrating to OrcaCD.
 
 <Callout>The MCP server is available since OrcaCD v0.6.0.</Callout>
@@ -31,7 +31,7 @@ To update later, run `/plugin marketplace update orcacd` in Claude Code or `code
 
 ## Connecting to the MCP Server
 
-The Hub exposes a streamable HTTP MCP endpoint at `<APP_URL>/api/v1/mcp` — nothing local to install.
+The Hub exposes a streamable HTTP MCP endpoint at `<APP_URL>/api/v1/mcp`, with nothing local to install.
 
 <Tabs items={["Claude Code", "Codex", "Other Clients"]}>
 <Tab value="Claude Code">
@@ -100,8 +100,8 @@ On first connection, OrcaCD opens in your browser so you can approve the client 
 `deploy_application` is marked destructive so clients prompt for confirmation, runs in the background, and logs to history like a manual deploy.
 
 <Callout>
-	MCP deploys the commit OrcaCD already has — it does not sync Git. After pushing a fix, wait for
-	the [repository sync](/docs/advanced/architecture/repositories#sync-strategies) or click **Sync
+	MCP deploys the commit OrcaCD already has and does not sync Git. After pushing a fix, wait for the
+	[repository sync](/docs/advanced/architecture/repositories#sync-strategies) or click **Sync
 	repository** first.
 </Callout>
 

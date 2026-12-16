@@ -23,9 +23,9 @@ Creates a consistent SQLite backup (`VACUUM INTO`) while the Hub is running:
 hub export [--output <path>]
 ```
 
-| Flag             | Default                         | Description                                                       |
-| ---------------- | ------------------------------- | ----------------------------------------------------------------- |
-| `-o`, `--output` | `hub-export-YYYYMMDD-HHMMSS.db` | Backup path (relative paths resolve inside `data/`; no overwrite) |
+| Flag             | Default                         | Description                                                           |
+| ---------------- | ------------------------------- | --------------------------------------------------------------------- |
+| `-o`, `--output` | `hub-export-YYYYMMDD-HHMMSS.db` | Backup path (relative paths resolve inside `data/`, never overwrites) |
 
 Run with Docker and copy the export from `./data/hub/`:
 
@@ -86,7 +86,7 @@ docker compose up -d hub
 
 After rotation:
 
-- All user sessions and Agent tokens signed with the old secret are invalidated (users sign in again; re-issue Agent tokens).
+- All user sessions and Agent tokens signed with the old secret are invalidated (users must sign in again and Agent tokens must be re-issued).
 - Passkeys and [API tokens](/docs/advanced/api-tokens) are re-encrypted and continue working.
 
 ### `reset-passkeys`

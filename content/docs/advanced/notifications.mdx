@@ -28,14 +28,14 @@ To avoid alert fatigue, OrcaCD notifies only on state transitions:
 ## Creating a Notification
 
 1. Open **Notifications**, click **Add Notification**, and select a provider.
-2. Enter the provider config, then pick events and resources (all events are preselected, but resources start unselected — toggle **All ...** or pick items per tab).
+2. Enter the provider config, then pick events and resources. All events are preselected, while resources start unselected, so toggle **All ...** or pick items per tab.
 3. Click save. The Hub sends a test message first and only saves if delivery succeeds.
 
 ## Managing Notifications
 
 - **Editable fields**: only **Enabled**, selected events, and scope can change after creation. Recreate the notification to change its name, type, or provider config.
 - **Testing**: **Send Test** in the row menu also works on disabled notifications.
-- **Status & redaction**: the **Status** column shows the last delivery result; logged errors strip credentials and reduce URLs to scheme and host.
+- **Status & redaction**: the **Status** column shows the last delivery result. Logged errors strip credentials and reduce URLs to scheme and host.
 
 ## Notification Scope
 
@@ -49,15 +49,15 @@ Configure events and covered resources per tab (**Applications**, **Agents**, **
 
 ## Network Access
 
-All outbound notification traffic — including SMTP — goes through SSRF protection, blocking private, loopback, and link-local IPs. Add self-hosted targets (such as Gotify, local SMTP, or internal webhooks) to [`ALLOWED_INTERNAL_IPS`](/docs/configuration/env-variables).
+All outbound notification traffic (including SMTP) goes through SSRF protection, blocking private, loopback, and link-local IPs. Add self-hosted targets (such as Gotify, local SMTP, or internal webhooks) to [`ALLOWED_INTERNAL_IPS`](/docs/configuration/env-variables).
 
 ## Provider Configuration
 
 - **Discord**: copy the webhook URL from **Server Settings → Integrations → Webhooks**.
-- **Slack**: create an [Incoming Webhook](https://api.slack.com/messaging/webhooks) (`https://hooks.slack.com/services/...` only); configure name and icon in Slack.
+- **Slack**: create an [Incoming Webhook](https://api.slack.com/messaging/webhooks) (`https://hooks.slack.com/services/...` only). Configure the bot name and icon in Slack.
 - **Microsoft Teams**: create an `https` [Incoming Webhook connector](https://support.microsoft.com/en-US/Workflows/send-messages-in-teams-using-incoming-webhooks).
 - **Gotify**: create an app token under **Apps** in Gotify.
-- **Email (SMTP)**: enter the host without scheme or port; **Use TLS** (STARTTLS) is on by default; separate recipients with commas or newlines.
+- **Email (SMTP)**: enter the host without scheme or port. **Use TLS** (STARTTLS) is on by default, and recipients can be separated by commas or newlines.
 - **Generic Webhook**: sends `POST` with `Content-Type: application/json` and optional custom headers (`Header-Name: value`, one per line):
 
 ```json title="Generic Webhook body"

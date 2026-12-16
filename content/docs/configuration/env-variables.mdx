@@ -5,10 +5,10 @@ description: Complete reference for all OrcaCD configuration options
 
 With the default `docker-compose.yml`, the Hub reads `.env` and the Agent reads `agent.env`.
 
-- <Badge variant="red">Required</Badge> — must be set for OrcaCD to work.
-- <Badge variant="amber">Recommended</Badge> — optional, but recommended for production.
-- <Badge variant="purple">Security</Badge> — optional hardening settings.
-- <Badge variant="gray">Optional</Badge> — safe to keep at the default.
+- <Badge variant="red">Required</Badge> - must be set for OrcaCD to work.
+- <Badge variant="amber">Recommended</Badge> - optional, but recommended for production.
+- <Badge variant="purple">Security</Badge> - optional hardening settings.
+- <Badge variant="gray">Optional</Badge> - safe to keep at the default.
 
 Boolean variables accept `true`, `1`, `yes`, `on`, `t`, and `y` (case-insensitive). All other values evaluate to `false`.
 
@@ -23,21 +23,21 @@ Applies to both the Hub and the Agent:
 
 ## Hub
 
-| Variable                   | Default | Priority                                   | Description                                                                                                                                                   |
-| -------------------------- | ------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_URL`                  | `-`     | <Badge variant="red">Required</Badge>      | Public Hub URL (e.g., `https://orcacd.example.com`) without a path. Must match the browser URL; login requires HTTPS except on `localhost`.                   |
-| `APP_SECRET`               | `-`     | <Badge variant="red">Required</Badge>      | Secret for auth and database encryption (≥ 32 chars). Generate with `openssl rand -base64 42`. Rotate with [`hub key rotate`](/docs/advanced/cli#key-rotate). |
-| `TRUSTED_PROXIES`          | `-`     | <Badge variant="amber">Recommended</Badge> | Comma-separated IPs or CIDR ranges of your reverse proxies.                                                                                                   |
-| `DISABLE_LOCAL_AUTH`       | `false` | <Badge variant="purple">Security</Badge>   | Disable passkey login and enrollment (for example, when using [OIDC](/docs/guides/oidc) exclusively). The first admin can still use the setup code.           |
-| `ALLOWED_IPS`              | `-`     | <Badge variant="purple">Security</Badge>   | Comma-separated IPs or CIDR ranges allowed to access the Hub. Webhooks, GitHub Actions, health checks, and Agent connections remain allowed.                  |
-| `DISABLE_COMPOSE_SETTINGS` | `false` | <Badge variant="purple">Security</Badge>   | Ignore [`x-orcacd`](/docs/advanced/architecture/compose-extension) in Compose files so settings can only be changed in the UI or API.                         |
-| `HOST`                     | `-`     | <Badge variant="gray">Optional</Badge>     | Bind address for the Hub. Defaults to all interfaces.                                                                                                         |
-| `PORT`                     | `8080`  | <Badge variant="gray">Optional</Badge>     | Port the Hub listens on.                                                                                                                                      |
-| `DISABLE_UI`               | `false` | <Badge variant="gray">Optional</Badge>     | Serve the API only without the web UI.                                                                                                                        |
-| `DISABLE_MCP`              | `false` | <Badge variant="gray">Optional</Badge>     | Disable the [MCP server](/docs/guides/ai) for AI agents (endpoint returns `404`).                                                                             |
-| `ALLOWED_INTERNAL_IPS`     | `-`     | <Badge variant="gray">Optional</Badge>     | Comma-separated private IPs or CIDR ranges the Hub may connect to (e.g., self-hosted Git or OIDC providers).                                                  |
-| `DEMO`                     | `false` | <Badge variant="gray">Optional</Badge>     | Enable read-only demo mode with seeded data and one-click login.                                                                                              |
-| `ALLOW_DOWNGRADE`          | `false` | <Badge variant="gray">Optional</Badge>     | Roll back migrations from a newer OrcaCD version on start. See [Downgrading](/docs/setup/upgrading#downgrading).                                              |
+| Variable                   | Default | Priority                                   | Description                                                                                                                                                          |
+| -------------------------- | ------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`                  | `-`     | <Badge variant="red">Required</Badge>      | Public Hub URL (e.g., `https://orcacd.example.com`) without a path. Must match the browser URL, and login requires HTTPS except on `localhost`.                      |
+| `APP_SECRET`               | `-`     | <Badge variant="red">Required</Badge>      | Secret for auth and database encryption (at least 32 chars). Generate with `openssl rand -base64 42`. Rotate with [`hub key rotate`](/docs/advanced/cli#key-rotate). |
+| `TRUSTED_PROXIES`          | `-`     | <Badge variant="amber">Recommended</Badge> | Comma-separated IPs or CIDR ranges of your reverse proxies.                                                                                                          |
+| `DISABLE_LOCAL_AUTH`       | `false` | <Badge variant="purple">Security</Badge>   | Disable passkey login and enrollment (for example, when using [OIDC](/docs/guides/oidc) exclusively). The first admin can still use the setup code.                  |
+| `ALLOWED_IPS`              | `-`     | <Badge variant="purple">Security</Badge>   | Comma-separated IPs or CIDR ranges allowed to access the Hub. Webhooks, GitHub Actions, health checks, and Agent connections remain allowed.                         |
+| `DISABLE_COMPOSE_SETTINGS` | `false` | <Badge variant="purple">Security</Badge>   | Ignore [`x-orcacd`](/docs/advanced/architecture/compose-extension) in Compose files so settings can only be changed in the UI or API.                                |
+| `HOST`                     | `-`     | <Badge variant="gray">Optional</Badge>     | Bind address for the Hub. Defaults to all interfaces.                                                                                                                |
+| `PORT`                     | `8080`  | <Badge variant="gray">Optional</Badge>     | Port the Hub listens on.                                                                                                                                             |
+| `DISABLE_UI`               | `false` | <Badge variant="gray">Optional</Badge>     | Serve the API only without the web UI.                                                                                                                               |
+| `DISABLE_MCP`              | `false` | <Badge variant="gray">Optional</Badge>     | Disable the [MCP server](/docs/guides/ai) for AI agents (endpoint returns `404`).                                                                                    |
+| `ALLOWED_INTERNAL_IPS`     | `-`     | <Badge variant="gray">Optional</Badge>     | Comma-separated private IPs or CIDR ranges the Hub may connect to (e.g., self-hosted Git or OIDC providers).                                                         |
+| `DEMO`                     | `false` | <Badge variant="gray">Optional</Badge>     | Enable read-only demo mode with seeded data and one-click login.                                                                                                     |
+| `ALLOW_DOWNGRADE`          | `false` | <Badge variant="gray">Optional</Badge>     | Roll back migrations from a newer OrcaCD version on start. See [Downgrading](/docs/setup/upgrading#downgrading).                                                     |
 
 ## Agent
 

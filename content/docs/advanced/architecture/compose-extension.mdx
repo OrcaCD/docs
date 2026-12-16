@@ -25,7 +25,7 @@ services:
 
 ## Managed Settings
 
-Keys present in `x-orcacd` are managed by Git; omitted keys remain editable in the UI and API:
+Keys present in `x-orcacd` are managed by Git, while omitted keys remain editable in the UI and API:
 
 - **UI**: managed fields are read-only and labeled **Set in the compose file with `x-orcacd`**.
 - **API**: changing a managed field returns `409 Conflict` (sending the unchanged current value, such as from Terraform, succeeds).
@@ -47,26 +47,26 @@ While disabled, OrcaCD ignores `x-orcacd` (even if invalid) and leaves current v
 
 ## Settings
 
-| Key                              | Default        | Description                                                                                                                                                |
-| -------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `icon`                           | `box`          | [Lucide icon](https://lucide.dev/icons) name for the application                                                                                           |
-| `image-poll.enabled`             | `false`        | Enable [image polling](/docs/advanced/architecture/applications#image-polling)                                                                             |
-| `image-poll.interval`            | `2m`           | Registry check interval (`1m` to `30d`)                                                                                                                    |
-| `delete-old-images`              | `false`        | [Prune unused images](/docs/advanced/architecture/applications#delete-old-images) after every update                                                       |
-| `rollback.enabled`               | `false`        | Enable [automatic rollback](/docs/advanced/architecture/rollbacks#automatic-rollback)                                                                      |
-| `rollback.on-deploy-failure`     | `true`         | Roll back when a deployment fails                                                                                                                          |
-| `rollback.on-unhealthy`          | `true`         | Roll back if unhealthy past `health-timeout` (`on-deploy-failure` and `on-unhealthy` cannot both be `false`)                                               |
-| `rollback.health-timeout`        | `5m`           | Time allowed to become healthy (`30s` to `1h`)                                                                                                             |
-| `rollback.pause-auto-sync`       | `true`         | Pause auto-sync after a rollback                                                                                                                           |
-| `release-age.minimum`            | global default | [Minimum release age](/docs/advanced/architecture/applications#minimum-release-age) (max `365d`; `null` uses global default, which always acts as a floor) |
-| `release-age.allowed-registries` | `[]`           | Up to 50 registry hosts (e.g., `registry.example.com:5000`) that only wait for the global minimum                                                          |
+| Key                              | Default        | Description                                                                                                                                                    |
+| -------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `icon`                           | `box`          | [Lucide icon](https://lucide.dev/icons) name for the application                                                                                               |
+| `image-poll.enabled`             | `false`        | Enable [image polling](/docs/advanced/architecture/applications#image-polling)                                                                                 |
+| `image-poll.interval`            | `2m`           | Registry check interval (`1m` to `30d`)                                                                                                                        |
+| `delete-old-images`              | `false`        | [Prune unused images](/docs/advanced/architecture/applications#delete-old-images) after every update                                                           |
+| `rollback.enabled`               | `false`        | Enable [automatic rollback](/docs/advanced/architecture/rollbacks#automatic-rollback)                                                                          |
+| `rollback.on-deploy-failure`     | `true`         | Roll back when a deployment fails                                                                                                                              |
+| `rollback.on-unhealthy`          | `true`         | Roll back if unhealthy past `health-timeout` (`on-deploy-failure` and `on-unhealthy` cannot both be `false`)                                                   |
+| `rollback.health-timeout`        | `5m`           | Time allowed to become healthy (`30s` to `1h`)                                                                                                                 |
+| `rollback.pause-auto-sync`       | `true`         | Pause auto-sync after a rollback                                                                                                                               |
+| `release-age.minimum`            | global default | [Minimum release age](/docs/advanced/architecture/applications#minimum-release-age) (max `365d`, `null` uses the global default, which always acts as a floor) |
+| `release-age.allowed-registries` | `[]`           | Up to 50 registry hosts (e.g., `registry.example.com:5000`) that only wait for the global minimum                                                              |
 
 - Shorthand: `image-poll: true` and `rollback: true` are equivalent to `enabled: true`.
 - Durations: seconds as a number or duration strings such as `90s`, `5m`, `1h30m`, or `7d`.
 
 ## Service Settings
 
-Add `x-orcacd.release-age` under a service to set its [minimum release age](/docs/advanced/architecture/applications#minimum-release-age) (e.g., `0` for own images or `7d` for a database, max `365d`; global minimum still applies if higher).
+Add `x-orcacd.release-age` under a service to set its [minimum release age](/docs/advanced/architecture/applications#minimum-release-age) (e.g., `0` for own images or `7d` for a database, max `365d`). The global minimum still applies if higher.
 
 ```yaml title="compose.yaml"
 services:
@@ -79,15 +79,15 @@ services:
 Service values in Git are read-only in the UI. Removing the key clears that service's override without affecting other services configured in the UI.
 
 <Callout title="orca-cd.minimum-release-age label">
-	OrcaCD 0.6 read the `orca-cd.minimum-release-age` label on services. That label is no longer used
-	— move its value to `x-orcacd.release-age`.
+	OrcaCD 0.6 read the `orca-cd.minimum-release-age` label on services. That label is no longer used.
+	Move its value to `x-orcacd.release-age`.
 </Callout>
 
 ## When Settings Are Applied
 
 OrcaCD evaluates `x-orcacd` on app creation, repo/branch/path updates, and every sync (even if the Compose file did not change):
 
-- **Only `x-orcacd` changed**: saves settings without redeploying when the app is `Synced`; any other Compose change deploys normally.
+- **Only `x-orcacd` changed**: saves settings without redeploying when the app is `Synced`. Any other Compose change deploys normally.
 - **Invalid keys or values**: fails the sync without deploying, surfaces the field error (e.g., `x-orcacd.rollback.health-timeout: must be at most 1h`), sends a **Sync failed** [notification](/docs/advanced/notifications), and returns `422 Unprocessable Entity` on create/edit.
 - **Invalid YAML or files over 1 MiB**: leaves settings unchanged (invalid YAML fails on the Agent as usual).
 - **Rollbacks**: [rolling back](/docs/advanced/architecture/rollbacks) keeps the current Git settings rather than reverting to older `x-orcacd` values.

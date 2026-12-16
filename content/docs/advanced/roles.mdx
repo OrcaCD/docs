@@ -3,14 +3,14 @@ title: Roles & Permissions
 description: Control what users can see and do in OrcaCD
 ---
 
-Users can hold multiple roles, and permissions are additive across all assigned roles. Unauthorized actions are hidden in the UI; users can view their roles under **Settings → Profile**.
+Users can hold multiple roles, and permissions are additive across all assigned roles. Unauthorized actions are hidden in the UI, and users can view their roles under **Settings → Profile**.
 
 ![Roles page](/assets/docs/roles-page.png?url)
 
 ## Built-in Roles
 
 - **Admin**: full access, including users, roles, and OIDC providers (immutable).
-- **User**: assigned to new users; starts with full access to applications, repositories, agents, and notifications, and can be restricted.
+- **User**: assigned to new users. Starts with full access to applications, repositories, agents, and notifications, and can be restricted.
 
 Built-in roles cannot be deleted, and OrcaCD prevents removing the last admin.
 
@@ -38,4 +38,4 @@ In **Admin → SSO Providers**, set **Groups claim** to the claim holding group 
 
 Open a role's **Members** tab and add the provider and exact group name under **OIDC groups** (case-sensitive, including any leading slash).
 
-Group-mapped roles update on every login as users join or leave groups; manually assigned roles stay untouched.
+Group-mapped roles update on every login as users join or leave groups. Manually assigned roles stay untouched.

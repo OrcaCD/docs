@@ -4,7 +4,7 @@ description: Use the REST API of the hub from scripts and CI pipelines.
 icon: Braces
 ---
 
-The Hub serves its REST API under `/api/v1` — the same API backing the web UI, so anything in the UI can be automated.
+The Hub serves its REST API under `/api/v1`. The web UI uses the same API, so anything in the UI can be automated.
 
 Pages here are generated from [`openapi.json`](https://github.com/OrcaCD/orca-cd/blob/main/backend/openapi.json) on `main`, so newly added routes may be ahead of your installed release.
 
@@ -17,7 +17,7 @@ curl -X POST https://orca.example.com/api/v1/applications/<id>/deploy \
   -H "Authorization: Bearer orca_..."
 ```
 
-- Access is bounded by both the token's scopes and its owner's roles; each route lists the required permission/scope.
+- Access is bounded by both the token's scopes and its owner's roles. Each route lists the required permission/scope.
 - Account-management routes (passkeys, API token management) are web-UI only and return `403` for API tokens.
 
 ## Errors
@@ -34,7 +34,7 @@ Errors return JSON with an `error` message:
 | `401`  | Missing, unknown, revoked, or expired token                   |
 | `403`  | Token or owner lacks permission, or route requires the web UI |
 | `404`  | Resource does not exist or is not visible to you              |
-| `429`  | Too many requests — wait and retry                            |
+| `429`  | Too many requests. Wait and retry                             |
 
 ## OpenAPI Spec
 

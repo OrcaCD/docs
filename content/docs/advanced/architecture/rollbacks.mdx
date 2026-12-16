@@ -3,7 +3,7 @@ title: Rollbacks
 description: Roll back an application to an earlier deployment, manually or automatically
 ---
 
-OrcaCD retains the last **10** successful deployments per application — Compose file, [additional deployment files](/docs/guides/additional-files), and exact service image digests.
+OrcaCD retains the last **10** successful deployments per application, including the Compose file, [additional deployment files](/docs/guides/additional-files), and exact service image digests.
 
 <Callout type="warn">
 	Rollbacks restore Compose files, additional files, and images only. Persistent volumes and

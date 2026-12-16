@@ -29,10 +29,10 @@ docker compose exec hub /app/hub reset-passkeys --email <email>
 </Tabs>
 
 <Callout type="warn">
-	Passkey reset only applies to local accounts — SSO-only users must recover through their identity
+	Passkey reset only applies to local accounts. SSO-only users must recover through their identity
 	provider. If `DISABLE_LOCAL_AUTH=true` is set, remove it first so enrollment codes work.
 </Callout>
 
 ## Lost First-Run Setup Code
 
-If no user exists yet, restart the Hub container — it prints a fresh setup code to `docker compose logs hub` on every start.
+If no user exists yet, restart the Hub container. It prints a fresh setup code to `docker compose logs hub` on every start.

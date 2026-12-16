@@ -3,7 +3,7 @@ title: Contributing
 description: Learn how to contribute to the OrcaCD project
 ---
 
-Contributions of all kinds are welcome — code, bug reports, feature ideas, docs, and translations. Review our [Code of Conduct](https://github.com/OrcaCD/orca-cd/blob/main/CODE_OF_CONDUCT.md) before participating.
+Contributions of all kinds are welcome, including code, bug reports, feature ideas, docs, and translations. Review our [Code of Conduct](https://github.com/OrcaCD/orca-cd/blob/main/CODE_OF_CONDUCT.md) before participating.
 
 ## Security
 
@@ -53,14 +53,14 @@ Open `http://localhost:3000`. The Hub API listens on `http://localhost:8080`, pr
 </Steps>
 
 - **Run an Agent locally**: [register an agent](/docs/advanced/architecture/agents) in the UI, put its `AUTH_TOKEN` in `backend/.env`, and run `just run-agent` (or `just dev-all` for Hub, Agent, and frontend together).
-- **Live reload**: installing [air](https://github.com/air-verse/air) enables automatic Go rebuilds; otherwise `just` falls back to `go run`.
+- **Live reload**: installing [air](https://github.com/air-verse/air) enables automatic Go rebuilds. Otherwise `just` falls back to `go run`.
 
 ### Gitea Mock
 
 `just dev` and `just dev-all` include a built-in Gitea mock (or run `just run-gitea-mock` standalone) for testing GitOps flows locally:
 
 - Serves `backend/data/gitea-mock` at `https://localhost:3440` using `<owner>/<repo>/<branch>/<files>`.
-- Every saved file change becomes a new commit; an empty directory seeds `orca/demo` (URL: `https://localhost:3440/orca/demo`).
+- Every saved file change becomes a new commit. An empty directory seeds `orca/demo` (URL: `https://localhost:3440/orca/demo`).
 - Keep `ALLOWED_INTERNAL_IPS` and `CA_CERT_FILE` from `.env.dev.example` in `backend/.env` so the Hub trusts the mock.
 
 ### `just` Commands
@@ -95,7 +95,7 @@ For the backend, run `just lint`, `just fmt`, and `just test`.
 The frontend uses Paraglide with `frontend/messages/<locale>.json` (`en.json` is the source).
 
 - Add every new message key to all locale files and delete unused keys (`node --run translations:check` fails on both).
-- Community translations are managed on Crowdin — see [Translating](/docs/helping-out/translating).
+- Community translations are managed on Crowdin. See [Translating](/docs/helping-out/translating).
 
 ### End-to-End Tests
 

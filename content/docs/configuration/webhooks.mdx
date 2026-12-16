@@ -15,7 +15,7 @@ Webhooks notify OrcaCD immediately when your Git repository or container registr
 Git webhooks check your repository for changed Compose files and deploy automatically.
 
 1. Set the repository sync type to **Webhook** when adding or editing it in OrcaCD.
-2. Copy the generated webhook URL (`https://orcacd.example.com/api/v1/webhooks/repositories/<repo-id>`) and secret — the secret is shown only once.
+2. Copy the generated webhook URL (`https://orcacd.example.com/api/v1/webhooks/repositories/<repo-id>`) and secret. The secret is shown only once.
 
 <Tabs items={["GitHub", "GitLab / Gitea", "Generic"]}>
 <Tab value="GitHub">
@@ -54,7 +54,7 @@ An optional JSON body can narrow the sync:
 
 ## Container Registries
 
-Registry webhooks pull updated images and recreate containers when an image digest changes — useful for mutable tags like `latest` or `stable`.
+Registry webhooks pull updated images and recreate containers when an image digest changes, which is useful for mutable tags like `latest` or `stable`.
 
 1. Open **Applications → Your Application → Settings → Image Updates**.
 2. Click **Generate Webhook** and copy the secret immediately (shown once). The webhook URL stays visible afterwards.
@@ -69,7 +69,7 @@ Open **Settings → Webhooks → Add webhook** on the repository linked to your 
 
 - Paste the webhook URL and secret, and choose `application/json`.
 - Select **Let me select individual events** and enable only **Packages** (other events, including **Registry packages**, are rejected).
-- Only published or updated images trigger pulls; untagged manifests and signature/attestation tags (such as `sha256-<hash>.sig`) are ignored.
+- Only published or updated images trigger pulls. Untagged manifests and signature/attestation tags (such as `sha256-<hash>.sig`) are ignored.
 
 </Tab>
 <Tab value="Docker Hub">

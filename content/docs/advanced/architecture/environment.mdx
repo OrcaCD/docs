@@ -5,7 +5,7 @@ description: Manage the variables and secrets of your applications without commi
 
 Keep secrets out of Git by managing application env files under **Settings → Environment Variables**.
 
-Values are transmitted encrypted to the Agent and stored only alongside the deployed Compose file — never in the Hub database.
+Values are transmitted encrypted to the Agent and stored only alongside the deployed Compose file, never in the Hub database.
 
 ![Environment variables of an application](/assets/docs/application-environment.png?url)
 
@@ -21,14 +21,14 @@ services:
 ```
 
 - The file path must stay inside the application's deployment directory.
-- Missing files are created empty on first deploy — commit, sync, and edit them in the UI.
+- Missing files are created empty on first deploy. Commit, sync, and edit them in the UI.
 
 ## Variables and Secrets
 
 Each entry is treated as either a variable or a secret:
 
 - **Variables**: displayed in plain text and editable in place.
-- **Secrets**: write-only (never sent back to the Hub); you can only replace or delete them.
+- **Secrets**: write-only (never sent back to the Hub). You can only replace or delete them.
 
 All entries default to secrets unless immediately preceded by `# orcacd:public`:
 
@@ -42,7 +42,7 @@ DATABASE_PASSWORD=super-secret
 
 - Edits stay pending until you click **Save & redeploy**, which writes all env files and restarts containers with the new values.
 - If someone else edits values concurrently, reload the page before reapplying changes.
-- Click **Import** to drop, paste, or select an existing `.env` file; unselected keys remain untouched.
+- Click **Import** to drop, paste, or select an existing `.env` file. Unselected keys remain untouched.
 
 <Callout>
 	The Agent must be online to view or edit values because env files live only on the Agent host.

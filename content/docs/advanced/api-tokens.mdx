@@ -9,7 +9,7 @@ API tokens let scripts and CI pipelines call the OrcaCD REST API on behalf of a 
 
 1. Open **Settings → API Tokens** and click **Create token**.
 2. Enter a name, choose an expiration (up to 1 year), and select scopes.
-3. Copy the token right away — it is shown only once.
+3. Copy the token right away. It is shown only once.
 
 Admins can always create tokens. Other users need a role with the [API Tokens permission](/docs/advanced/roles#custom-roles).
 
@@ -19,7 +19,7 @@ Admins can always create tokens. Other users need a role with the [API Tokens pe
 
 Scopes restrict what a token can access (for example, **Applications: View** and **Applications: Deploy** for a deploy script):
 
-- A token can never exceed its owner's permissions; changing the owner's roles updates token access immediately.
+- A token can never exceed its owner's permissions. Changing the owner's roles updates token access immediately.
 - The **Admin** scope grants full access (including the admin API) while the owner remains an admin.
 
 ## Using a Token

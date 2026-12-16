@@ -4,18 +4,18 @@ description: Get OrcaCD running quickly with Docker
 ---
 
 <Callout title="Project state" type="warn">
-	OrcaCD is in early development and not yet production-ready. There are no stable releases — expect
+	OrcaCD is in early development and not yet production-ready. There are no stable releases. Expect
 	breaking changes at any time.
 </Callout>
 
 ## Prerequisites
 
-OrcaCD runs as two components: the **Hub** (control plane and web UI) and one or more **Agents** (deployment workers on target hosts). This guide runs both on one machine — see the [architecture overview](../advanced/architecture/overview) for multi-host setups.
+OrcaCD runs as two components: the **Hub** (control plane and web UI) and one or more **Agents** (deployment workers on target hosts). This guide runs both on one machine. See the [architecture overview](../advanced/architecture/overview) for multi-host setups.
 
 Make sure you have:
 
 - A machine running [Docker Engine](https://docs.docker.com/engine/install/) with the [Docker Compose plugin](https://docs.docker.com/compose/install/)
-- For public access: a domain pointing to your server and a TLS-terminating reverse proxy (Nginx, Caddy, Traefik, etc.), since the Hub listens on `127.0.0.1:8080` by default — see the [reverse proxy guide](../guides/reverse-proxy)
+- For public access: a domain pointing to your server and a TLS-terminating reverse proxy (Nginx, Caddy, Traefik, etc.), since the Hub listens on `127.0.0.1:8080` by default. See the [reverse proxy guide](../guides/reverse-proxy).
 
 <Callout>
 	Testing locally? Skip the domain and reverse proxy, set `APP_URL=http://localhost:8080` in `.env`
@@ -40,13 +40,13 @@ wget -O agent.env https://raw.githubusercontent.com/OrcaCD/orca-cd/main/agent.en
 
 Set the required values in `.env` (Hub):
 
-- `APP_URL` — your public domain pointing at the reverse proxy (e.g., `https://orcacd.example.com`).
-- `APP_SECRET` — secret for auth and database encryption. Generate one with `openssl rand -base64 42`.
+- `APP_URL`: your public domain pointing at the reverse proxy (e.g., `https://orcacd.example.com`).
+- `APP_SECRET`: secret for auth and database encryption. Generate one with `openssl rand -base64 42`.
 
 Set the required values in `agent.env` (Agent):
 
-- `HUB_URL` — URL the Agent uses to reach the Hub (usually the same as `APP_URL`).
-- `AUTH_TOKEN` — leave empty for now; you will generate it in the UI below.
+- `HUB_URL`: URL the Agent uses to reach the Hub (usually the same as `APP_URL`).
+- `AUTH_TOKEN`: leave empty for now. You will generate it in the UI below.
 
 <Callout type="warn">
 	Never put `APP_SECRET` in `agent.env` or share the Hub's `.env` file with the Agent. Deployed
@@ -63,7 +63,7 @@ docker compose up -d
 
 ## Configure your Reverse Proxy [step]
 
-The Hub binds to `127.0.0.1:8080` by default. Forward traffic from your domain to the Hub using your reverse proxy — see the [reverse proxy guide](../guides/reverse-proxy) for Nginx, Caddy, and Traefik examples.
+The Hub binds to `127.0.0.1:8080` by default. Forward traffic from your domain to the Hub using your reverse proxy. See the [reverse proxy guide](../guides/reverse-proxy) for Nginx, Caddy, and Traefik examples.
 
 ## Create an Admin Account [step]
 
@@ -74,7 +74,7 @@ docker compose logs hub | grep setup-code
 ```
 
 - Open the printed link (`https://orcacd.example.com/register#setup-code=XXXX-XXXX-XXXX-XXXX`) to prefill the code, or enter it manually at `/register`.
-- Enter your name and email, then register a [passkey](../advanced/passkeys). OrcaCD has no passwords; passkeys require HTTPS or `localhost`.
+- Enter your name and email, then register a [passkey](../advanced/passkeys). OrcaCD has no passwords, and passkeys require HTTPS or `localhost`.
 
 ![Setup Admin Account](/assets/docs/account-setup.png?url)
 

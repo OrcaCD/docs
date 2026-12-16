@@ -7,7 +7,7 @@ The Hub logs structured security events (failed logins, rejected Agents, invalid
 
 <Callout title="Prerequisites" type="warn">
 	Set `TRUSTED_PROXIES` to your [reverse proxy](/docs/guides/reverse-proxy) IP so CrowdSec bans
-	attackers rather than your proxy. Also set `LOG_JSON=true` and `LOG_LEVEL=info` (or lower) — see
+	attackers rather than your proxy. Also set `LOG_JSON=true` and `LOG_LEVEL=info` (or lower). See
 	[environment variables](/docs/configuration/env-variables).
 </Callout>
 
@@ -54,7 +54,7 @@ Every event includes `event`, `client_ip`, `method`, and `path`, plus optional f
 </Accordion>
 </Accordions>
 
-Rate-limited (`429`) and `ALLOWED_IPS`-blocked (`403`) requests are intentionally omitted from Hub logs to prevent log flooding — see [Rate Limits and Blocked Requests](#rate-limits-and-blocked-requests).
+Rate-limited (`429`) and `ALLOWED_IPS`-blocked (`403`) requests are intentionally omitted from Hub logs to prevent log flooding. See [Rate Limits and Blocked Requests](#rate-limits-and-blocked-requests).
 
 ## Set Up CrowdSec
 

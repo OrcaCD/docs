@@ -23,7 +23,7 @@ OrcaCD immediately deploys the latest commit from the selected branch. Use [Addi
 
 The details page shows the application's [status](#application-status), repository, deployed commit, Agent, and last sync trigger. Below that, you can inspect the active Compose file and a collapsed diff against the previous version.
 
-Common issues — missing restart policies, databases without volumes, or unpinned image tags — appear under **Compose configuration warnings**. Warnings do not block deployments unless also rejected by the [deployment policy](/docs/advanced/security#compose-deployment-policy).
+Common issues (such as missing restart policies, databases without volumes, or unpinned image tags) appear under **Compose configuration warnings**. Warnings do not block deployments unless also rejected by the [deployment policy](/docs/advanced/security#compose-deployment-policy).
 
 ![Application details with the Deploy dropdown](/assets/docs/application-details.png?url)
 
@@ -83,7 +83,7 @@ You can also trigger deployments manually from the details page:
 
 <Callout>
 	The Agent must be online to deploy. Offline deployments fail immediately and mark the app `Out of
-	Sync` — click **Deploy** again once the Agent reconnects.
+	Sync`. Click **Deploy** again once the Agent reconnects.
 </Callout>
 
 ## History
@@ -106,7 +106,7 @@ The **History** page logs every deployment, commit sync, image update, and [roll
 
 ### General
 
-Update the application's name, icon, Agent, repository, branch, Compose file, or additional files — or delete the application.
+Update the application's name, icon, Agent, repository, branch, Compose file, or additional files, or delete the application.
 
 Saving does not automatically redeploy. Changes to the Compose file, additional files, Agent, or name trigger a toast with a **Deploy** button.
 
@@ -134,7 +134,7 @@ When enabled, OrcaCD prunes unused images by ID after every successful deploymen
 
 #### Image Polling
 
-Automatically pulls updated images and restarts containers even when the Compose file has not changed — ideal for mutable tags like `latest`.
+Automatically pulls updated images and restarts containers even when the Compose file has not changed. Ideal for mutable tags like `latest`.
 
 - **Interval**: minimum `60s` (default `120s`).
 - **Behavior**: checks the registry and redeploys only when an image digest changes.
@@ -152,7 +152,7 @@ Open the application's **Image Updates** settings and click **Generate Webhook**
 </Step>
 <Step>
 
-Copy the secret immediately — it is shown only once. The webhook URL remains visible in settings.
+Copy the secret immediately, as it is shown only once. The webhook URL remains visible in settings.
 
 </Step>
 <Step>
@@ -163,7 +163,7 @@ Configure the webhook in your registry. See [Webhooks](/docs/configuration/webho
 </Steps>
 
 - **Debouncing**: bursts for the same app wait `5s` after the last delivery (capped at `30s` from the first) so multi-image pushes cause one deploy.
-- **Management**: **Regenerate** creates a new secret and **Revoke** disables the webhook; old secrets stop working immediately.
+- **Management**: **Regenerate** creates a new secret and **Revoke** disables the webhook. Old secrets stop working immediately.
 
 <Callout>
 	The Agent must be online when the webhook arrives. Events received while offline are not queued.
@@ -175,11 +175,11 @@ Wait until a newly pushed image has aged before deploying it, giving maintainers
 
 Applies to image polling, manual image pulls, and image pull webhooks. Git commits that change an image in the Compose file deploy immediately.
 
-| Scope           | Where to configure                                                                                                         | Behavior                                                                                   |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| **Global**      | **Admin → Release Age**                                                                                                    | Default and hard floor for all apps; listed registries update immediately everywhere       |
-| **Application** | **Image Updates** settings                                                                                                 | Sets app minimum or uses global default; exempt registries still follow global floor       |
-| **Service**     | **Upcoming Updates** page or [`release-age` in `x-orcacd`](/docs/advanced/architecture/compose-extension#service-settings) | Per-service override (e.g., `0` for own images, `7d` for databases); respects global floor |
+| Scope           | Where to configure                                                                                                         | Behavior                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Global**      | **Admin → Release Age**                                                                                                    | Default and hard floor for all apps. Listed registries update immediately everywhere        |
+| **Application** | **Image Updates** settings                                                                                                 | Sets app minimum or uses global default. Exempt registries still follow the global floor    |
+| **Service**     | **Upcoming Updates** page or [`release-age` in `x-orcacd`](/docs/advanced/architecture/compose-extension#service-settings) | Per-service override (e.g., `0` for own images, `7d` for databases) respecting global floor |
 
 ```yaml title="compose.yaml"
 services:

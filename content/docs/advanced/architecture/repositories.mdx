@@ -5,7 +5,7 @@ description: Connecting and managing Git repositories in OrcaCD
 
 A **Repository** connects a Git repo containing Docker Compose files to OrcaCD.
 
-OrcaCD does not clone repositories — it reads branches, file trees, commits, and Compose files directly via the Git provider's API.
+OrcaCD does not clone repositories. It reads branches, file trees, commits, and Compose files directly via the Git provider's API.
 
 ## Supported Providers
 
@@ -15,7 +15,7 @@ OrcaCD does not clone repositories — it reads branches, file trees, commits, a
 - Azure DevOps
 
 <Callout>
-	Bitbucket and generic Git repositories are not supported yet — they appear disabled in the UI.
+	Bitbucket and generic Git repositories are not supported yet. They appear disabled in the UI.
 </Callout>
 
 ## Adding a Repository
@@ -45,11 +45,11 @@ Change the strategy anytime under **Edit Sync**.
 
 ### Polling
 
-Checks the Git provider on an interval (`60s` default; configurable from `60s` to `24h`). Best when you cannot expose an inbound webhook endpoint.
+Checks the Git provider on an interval (`60s` default, configurable from `60s` to `24h`). Best when you cannot expose an inbound webhook endpoint.
 
 ### Webhook
 
-Reacts to Git push events immediately without polling overhead — see [Webhooks](/docs/configuration/webhooks#git-providers).
+Reacts to Git push events immediately without polling overhead. See [Webhooks](/docs/configuration/webhooks#git-providers).
 
 Endpoints are rate limited and return a uniform `401` for unknown repos, invalid secrets, and non-webhook repos.
 
@@ -61,7 +61,7 @@ Syncs only when triggered explicitly from the UI or REST API.
 
 You can always trigger a manual sync via **Sync** (Repositories page) or **Sync repository** (Application details).
 
-Each sync checks the latest commit for every branch in use: if an application's Compose file (or additional files) changed, OrcaCD deploys it; otherwise it only records the commit.
+Each sync checks the latest commit for every branch in use. If an application's Compose file (or additional files) changed, OrcaCD deploys it. Otherwise it only records the commit.
 
 ## GitHub Actions OIDC
 
@@ -72,20 +72,20 @@ Enable **GitHub Actions Access** in a GitHub repository's sync settings to trigg
 Require trusted cryptographic signatures before deploying to guard against compromised Git accounts:
 
 1. Open the repository's **Signing** settings and enable **Require signed commits**.
-2. Add 1–50 trusted public keys per repository: SSH public keys (`ssh-ed25519 AAAA... user@example.com`) or armored GPG public key blocks (`-----BEGIN PGP PUBLIC KEY BLOCK-----`).
+2. Add 1 to 50 trusted public keys per repository: SSH public keys (`ssh-ed25519 AAAA... user@example.com`) or armored GPG public key blocks (`-----BEGIN PGP PUBLIC KEY BLOCK-----`).
 
 ![Signed commits settings](/assets/docs/repository-signing.png?url)
 
 Signatures are checked on every sync path (polling, webhooks, GitHub Actions, manual syncs, and app create/update). Unsigned or untrusted commits fail the sync, send a [notification](/docs/advanced/notifications), and appear in app history.
 
-| Provider           | Verification method                                                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| **GitHub / Gitea** | Verified directly by OrcaCD                                                                                           |
-| **GitLab**         | Requires GitLab's verified status + key on trusted list (and added to signer's GitLab account; GPG matched by key ID) |
-| **Azure DevOps**   | Not supported (API omits signature data)                                                                              |
+| Provider           | Verification method                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| **GitHub / Gitea** | Verified directly by OrcaCD                                                                                         |
+| **GitLab**         | Requires GitLab's verified status and key on trusted list (added to signer's GitLab account, GPG matched by key ID) |
+| **Azure DevOps**   | Not supported (API omits signature data)                                                                            |
 
 <Callout>
-	Use plain SSH or GPG public keys — `allowed_signers` prefixes, SSH certificates, and X.509
+	Use plain SSH or GPG public keys. `allowed_signers` prefixes, SSH certificates, and X.509
 	signatures are not supported.
 </Callout>
 

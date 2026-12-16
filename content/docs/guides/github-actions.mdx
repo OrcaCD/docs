@@ -3,7 +3,7 @@ title: GitHub Actions
 description: Trigger OrcaCD deployments from GitHub Actions using OIDC
 ---
 
-Trigger deployments directly from GitHub Actions using [GitHub OIDC tokens](https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect) — no long-lived repository secrets required.
+Trigger deployments directly from GitHub Actions using [GitHub OIDC tokens](https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect), without storing long-lived repository secrets.
 
 ## Prerequisites
 
@@ -56,10 +56,10 @@ With `wait: true`, the action polls until all triggered applications finish and 
 
 ### Outputs
 
-| Output      | Description                                                                                                         |
-| ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| `triggerId` | Hub trigger ID (`steps.deploy.outputs.triggerId`), when returned                                                    |
-| `status`    | `succeeded`, `failed`, or `timeout` when waiting; `triggered` when skipping polling (`steps.deploy.outputs.status`) |
+| Output      | Description                                                                                                            |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `triggerId` | Hub trigger ID (`steps.deploy.outputs.triggerId`), when returned                                                       |
+| `status`    | `succeeded`, `failed`, or `timeout` when waiting, or `triggered` when skipping polling (`steps.deploy.outputs.status`) |
 
 ## Restricting Access
 

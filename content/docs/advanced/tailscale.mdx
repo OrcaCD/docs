@@ -53,7 +53,7 @@ docker compose up -d hub
 
 ### Start Tailscale Serve [step]
 
-Proxy tailnet HTTPS traffic to port `8080` (persists across reboots; inspect with `tailscale serve status`):
+Proxy tailnet HTTPS traffic to port `8080`. This persists across reboots and can be checked with `tailscale serve status`:
 
 ```bash
 sudo tailscale serve --bg 8080
@@ -137,7 +137,7 @@ APP_URL=https://orca.tail1234.ts.net
 TRUSTED_PROXIES=127.0.0.1
 ```
 
-If an Agent runs in the same Compose project, point it at `HUB_URL=http://tailscale:8080` instead of `hub` — Hub–Agent traffic is [end-to-end encrypted](/docs/advanced/security#why-is-it-safe-by-default) even without TLS.
+If an Agent runs in the same Compose project, point it at `HUB_URL=http://tailscale:8080` instead of `hub`. Hub-Agent traffic is [end-to-end encrypted](/docs/advanced/security#why-is-it-safe-by-default) even without TLS.
 
 </Step>
 </Steps>

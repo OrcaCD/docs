@@ -3,145 +3,139 @@ title: Contributing
 description: Learn how to contribute to the OrcaCD project
 ---
 
-Any contribution is greatly appreciated. You don't need to be a developer to contribute. You can help by translating the app, reporting issues, or simply sharing your ideas for new features.
-
-If you have any questions, please do not hesitate to contact us.
-
-Read our [Code of Conduct](https://github.com/OrcaCD/orca-cd/blob/main/CODE_OF_CONDUCT.md) to keep our community approachable and respectable.
+Contributions of all kinds are welcome, including code, bug reports, feature ideas, docs, and translations. Review our [Code of Conduct](https://github.com/OrcaCD/orca-cd/blob/main/CODE_OF_CONDUCT.md) before participating.
 
 ## Security
 
-If you would like to report a security vulnerability, please take a look at [SECURITY.md](https://github.com/OrcaCD/orca-cd/blob/main/SECURITY.md)
+To report a security vulnerability, follow [SECURITY.md](https://github.com/OrcaCD/orca-cd/blob/main/SECURITY.md).
 
-## Code contributions
+## Code Contributions
 
-We welcome code contributions and encourage clear, well-documented changes that include appropriate tests.
-When introducing a new feature, please ensure you add relevant tests.
-For breaking changes or major new features, open an issue beforehand to discuss your proposal with the team.
+Add tests for new features and bug fixes. For breaking changes or large features, open an issue first to align with the maintainers.
 
-### Required tools
+### Required Tools
 
-We use Go and Node.js for the development of the backend and frontend respectively. For a detailed list of required tools and their versions, please refer to the [CONTRIBUTING.md](https://github.com/OrcaCD/orca-cd/blob/main/CONTRIBUTING.md#required-tools) file in the repository.
+The backend uses Go and the frontend uses Node.js. See [CONTRIBUTING.md](https://github.com/OrcaCD/orca-cd/blob/main/CONTRIBUTING.md#required-tools) for the exact tool versions.
 
-### Setting up the development environment
+### Local Development Setup
 
-1. Install all required tools listed above.
-2. Clone the [repository](https://github.com/OrcaCD/orca-cd) and navigate to the project directory.
-3. Install the frontend dependencies:
+<Steps>
+<Step>
 
-   ```sh
-   cd frontend
-   pnpm i --frozen-lockfile
-   ```
+Clone [OrcaCD/orca-cd](https://github.com/OrcaCD/orca-cd) and install frontend dependencies:
 
-4. Copy `backend/.env.dev.example` to `backend/.env` and set `APP_SECRET` to a random value with at least 32 characters. The `Justfile` loads this file automatically.
+```sh
+cd frontend
+pnpm i --frozen-lockfile
+```
 
-   ```sh
-   cp backend/.env.dev.example backend/.env
-   ```
+</Step>
+<Step>
 
-5. Start the Hub and the frontend development server from the repository root:
+Create `backend/.env` and set `APP_SECRET` to a random string of at least 32 characters (`Justfile` loads this file automatically):
 
-   ```sh
-   just dev
-   ```
+```sh
+cp backend/.env.dev.example backend/.env
+```
 
-6. Open the app at `http://localhost:3000`. The Hub API runs on `http://localhost:8080`, and the Vite dev server proxies `/api` requests to it.
+</Step>
+<Step>
 
-To run an Agent locally, [register an agent](/docs/advanced/architecture/agents) in the UI, set `AUTH_TOKEN` in `backend/.env` and start it with `just run-agent` (or use `just dev-all` to start the Hub, Agent and frontend together).
+Start the Hub and frontend dev server from the repository root:
 
-If [air](https://github.com/air-verse/air) is installed, the Hub and Agent rebuild and restart automatically on code changes. Otherwise they run with a plain `go run`.
+```sh
+just dev
+```
 
-### Gitea mock
+Open `http://localhost:3000`. The Hub API listens on `http://localhost:8080`, proxied under `/api` by Vite.
 
-To test repositories and deployments without a real Git provider, `just dev` and `just dev-all` also start a Gitea mock (or run `just run-gitea-mock` on its own). It serves the repositories in `backend/data/gitea-mock` at `https://localhost:3440`, laid out as `<owner>/<repo>/<branch>/<files>`. Every change you save there becomes a new commit, and an empty directory is seeded with the demo repository `orca/demo`. Add it as a Gitea repository with the URL `https://localhost:3440/orca/demo`.
+</Step>
+</Steps>
 
-Your `backend/.env` needs the `ALLOWED_INTERNAL_IPS` and `CA_CERT_FILE` values from `.env.dev.example`, so the Hub can reach the mock and trust its certificate.
+- **Run an Agent locally**: [register an agent](/docs/advanced/architecture/agents) in the UI, put its `AUTH_TOKEN` in `backend/.env`, and run `just run-agent` (or `just dev-all` for Hub, Agent, and frontend together).
+- **Live reload**: installing [air](https://github.com/air-verse/air) enables automatic Go rebuilds. Otherwise `just` falls back to `go run`.
 
-### Just commands
+### Gitea Mock
 
-The `Justfile` in the repository root includes all backend commands, so they can be run from the root or from the `backend/` directory. To list all available commands with a short description, run:
+`just dev` and `just dev-all` include a built-in Gitea mock (or run `just run-gitea-mock` standalone) for testing GitOps flows locally:
+
+- Serves `backend/data/gitea-mock` at `https://localhost:3440` using `<owner>/<repo>/<branch>/<files>`.
+- Every saved file change becomes a new commit. An empty directory seeds `orca/demo` (URL: `https://localhost:3440/orca/demo`).
+- Keep `ALLOWED_INTERNAL_IPS` and `CA_CERT_FILE` from `.env.dev.example` in `backend/.env` so the Hub trusts the mock.
+
+### `just` Commands
+
+Run `just` from the repo root or `backend/` to list backend recipes:
 
 ```sh
 just -l
 ```
 
-Backend tests need `CGO_ENABLED=1`. The `just` recipes set it for you. If you run `go test` directly, set it yourself:
+Backend tests require `CGO_ENABLED=1` (handled automatically by `just`):
 
 ```sh
 CGO_ENABLED=1 go test -v -race -run TestName ./internal/hub/routes/
 ```
 
-### Linting, formatting and type checking
+### Linting, Formatting, and Type Checks
 
-Run these commands from the `frontend/` directory (and from `e2e/` if you changed the E2E tests):
+Run inside `frontend/` (and `e2e/` when editing E2E tests):
 
 ```sh
 node --run lint                 # oxlint
-node --run format               # oxfmt (use format:check to only verify)
-node --run typecheck            # TypeScript type check
-node --run translations:check   # check for unused and missing message keys (frontend only)
+node --run format               # oxfmt (format:check to verify)
+node --run typecheck            # TypeScript check
+node --run translations:check   # unused/missing i18n keys (frontend only)
 ```
 
-For the backend, use `just lint`, `just fmt` and `just test`.
+For the backend, run `just lint`, `just fmt`, and `just test`.
 
 ### Translations
 
-The frontend uses Paraglide (inlang) for translations. Messages are stored in `frontend/messages/<locale>.json`, with `en.json` as the source file. When you add a new message key, add it to every locale file. Remove messages you no longer use, because `node --run translations:check` fails on unused messages and on keys that are missing in `en.json`. All other translations are managed on Crowdin, see [Translating](/docs/helping-out/translating).
+The frontend uses Paraglide with `frontend/messages/<locale>.json` (`en.json` is the source).
 
-### End-to-end tests
+- Add every new message key to all locale files and delete unused keys (`node --run translations:check` fails on both).
+- Community translations are managed on Crowdin. See [Translating](/docs/helping-out/translating).
 
-The E2E tests use [Playwright](https://playwright.dev) and live in the `e2e/` directory. Install the dependencies and browsers first:
+### End-to-End Tests
+
+E2E tests use [Playwright](https://playwright.dev) under `e2e/`:
 
 ```sh
 cd e2e
 pnpm i --frozen-lockfile && pnpm run install:browsers
+pnpm test       # headless
+pnpm test:ui    # interactive UI
 ```
 
-Then run the tests:
+- Builds Hub and Agent images and starts `docker-compose.e2e.yml` on `http://127.0.0.1:8090` (set `E2E_SKIP_BUILD=1` to reuse existing images).
+- Mock servers in `e2e/mock/` simulate `gitea`, `oidc`, and notification `receiver` targets, with self-signed certs in `certs/`.
+- Agent, application, and image tests run last via Docker Compose and need Docker socket access.
 
-```sh
-pnpm test       # run all tests headless
-pnpm test:ui    # run the tests in the interactive Playwright UI
-```
-
-- Playwright builds the Hub and Agent images and starts the Hub with `docker-compose.e2e.yml` on `http://127.0.0.1:8090`. Set `E2E_SKIP_BUILD=1` to skip the image build if the images are already built.
-- External services are mocked by small Node.js servers in `e2e/mock/`: `gitea` (Git provider), `oidc` (OIDC provider) and `receiver` (notification targets). The `certs` folder contains the self-signed certificate of the Gitea mock, which the Hub is configured to trust.
-- The agent, application and image tests start an Agent container through Docker Compose and run after all other tests. They need access to the Docker socket.
-
-### Running locally with Docker
-
-A Docker Compose file is provided for running the full stack locally:
+### Running Locally with Docker
 
 ```sh
 docker compose -f docker-compose.dev.yml up --build
 ```
 
-The Hub will be available at `http://localhost:8080`. The Agent needs an `AUTH_TOKEN`, so [register an agent](/docs/advanced/architecture/agents) in the UI and set it in `docker-compose.dev.yml`. To test OIDC login, start a local [Pocket ID](https://pocket-id.org) instance on `http://localhost:1411` with `--profile pocket-id`. The Gitea mock is available with `--profile gitea-mock` at `https://gitea-mock:3440` and serves `data/gitea-mock`.
+- **Hub**: `http://localhost:8080` ([register an agent](/docs/advanced/architecture/agents) and set `AUTH_TOKEN` in `docker-compose.dev.yml`).
+- **OIDC (Pocket ID)**: add `--profile pocket-id` (`http://localhost:1411`).
+- **Gitea mock**: add `--profile gitea-mock` (`https://gitea-mock:3440`, serves `data/gitea-mock`).
 
 ### Submitting a Pull Request
 
-Before you submit the pull request for review please ensure that
+Before opening a PR, verify:
 
-- The pull request naming follows the [Conventional Commits specification](https://www.conventionalcommits.org):
+- The PR title follows [Conventional Commits](https://www.conventionalcommits.org) (`<type>[optional scope]: <description>`, e.g., `fix: hide global audit log switch for non admin users`).
+- The PR includes a clear description and tests for new behavior or fixes.
+- Linting, formatting, type checks, and tests pass.
 
-  `<type>[optional scope]: <description>`
-
-  example:
-
-  ```yml
-  fix: hide global audit log switch for non admin users
-  ```
-
-  Where `type` can be:
-  - feat - a new feature
-  - fix - a bug fix
-  - docs - documentation only changes
-  - refactor - a code change that neither fixes a bug nor adds a feature
-  - test - adding or updating tests
-  - ci - changes to the CI workflows
-  - chore - maintenance such as dependency updates
-
-- Your pull request has a detailed description
-- You have added tests for any new features or bug fixes
-- Linting, formatting, type checks and tests pass
+| Prefix     | Meaning                                  |
+| ---------- | ---------------------------------------- |
+| `feat`     | New feature                              |
+| `fix`      | Bug fix                                  |
+| `docs`     | Documentation changes                    |
+| `refactor` | Code restructure without behavior change |
+| `test`     | Adding or updating tests                 |
+| `ci`       | CI workflow updates                      |
+| `chore`    | Maintenance and dependency updates       |

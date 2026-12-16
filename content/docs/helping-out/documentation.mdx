@@ -3,19 +3,32 @@ title: Documentation
 description: Contribute to the OrcaCD website or documentation
 ---
 
-This guide explains how to add or edit the OrcaCD documentation. The source code of the documentation is stored in the [OrcaCD/docs GitHub repository](https://github.com/OrcaCD/docs).
+The OrcaCD docs live in the [OrcaCD/docs repository](https://github.com/OrcaCD/docs) and are built with Fumadocs.
 
-## 1. Where docs live
+## Where Docs Live
 
-All pages are MDX files under `/content/docs`. The file `/content/docs/meta.json` controls the sidebar structure and order. A section folder can have its own `meta.json` to define the order of its pages (e.g. `/content/docs/guides/meta.json`).
+- Pages are MDX files under `content/docs/`.
+- Sidebar order is configured via `meta.json` in `content/docs/` and each section folder.
+- `content/docs/api-reference/` is generated automatically from the OpenAPI spec (`pnpm run generate:api`). Do not edit generated endpoint pages by hand.
 
-To run the site locally, install the dependencies with `pnpm install` and start the development server with `pnpm run dev`.
+Run the site locally:
 
-## 2. Adding a new page
+```sh
+pnpm install
+pnpm run dev
+```
 
-1. Pick the correct folder that matches a collection pattern (e.g. `/guides`).
-2. Create `/content/docs/<section>/<slug>.mdx`.
-3. Add the frontmatter code:
+## Adding a New Page
+
+<Steps>
+<Step>
+
+Create `content/docs/<section>/<slug>.mdx` in the matching folder (for example, `guides/`).
+
+</Step>
+<Step>
+
+Add page frontmatter:
 
 ```yaml lineNumbers
 ---
@@ -24,25 +37,50 @@ description: Get OrcaCD running quickly with Docker installation
 ---
 ```
 
-4. Run `pnpm run dev` and check your page at `http://localhost:3000/docs/<section>/<slug>`.
-5. If the section has its own `meta.json`, add the new page to its `pages` list.
+</Step>
+<Step>
 
-<Callout title="Components">
-	To use components in the documentation please look at the [Fumadocs Documentation for
-	Markdown](https://www.fumadocs.dev/docs/markdown)
-</Callout>
+If the section has a `meta.json`, add `<slug>` to its `pages` list.
 
-## 3. Submitting changes
+</Step>
+<Step>
 
-Before opening a pull request, format and check your changes:
+Run `pnpm run dev` and preview at `http://localhost:3000/docs/<section>/<slug>`.
+
+</Step>
+</Steps>
+
+## Writing Style & Components
+
+Keep pages scannable for developers:
+
+- Keep paragraphs to 1 to 2 short sentences (under 40 words).
+- Use plain punctuation: avoid em dashes, en dashes, and semicolons in prose.
+- Use bullet lists, tables, and code blocks instead of long prose blocks.
+- Put CLI commands, flags, and config keys in inline code, including in headings.
+
+These MDX components are available globally without imports (see the [Fumadocs UI docs](https://www.fumadocs.dev/docs/ui/components)):
+
+| Component                         | Use for                                    |
+| --------------------------------- | ------------------------------------------ |
+| `<Callout>`                       | Important warnings, tips, and caveats      |
+| `## Title [step]` / `<Steps>`     | Sequential setup steps                     |
+| `<Tabs>` / `<Tab>` or `tab="..."` | Mutually exclusive setups or code variants |
+| `<Files>` / `<Folder>` / `<File>` | Directory trees                            |
+| `<Cards>` / `<Card>`              | Next-step and section hub links            |
+| `<Accordions>` / `<Accordion>`    | Collapsible edge-case details              |
+| `<TypeTable>`                     | Structured option/field tables             |
+| `<Checklist>` / `<ChecklistItem>` | Interactive checklists                     |
+
+## Submitting Changes
+
+Run the checks before opening a pull request against `main`:
 
 ```sh
 pnpm run format       # format with oxfmt
 pnpm run lint         # lint with oxlint
 pnpm run types:check  # type check
-pnpm run build        # make sure the site builds
+pnpm run build        # verify static build
 ```
 
-After that you can create a pull request to the `main` branch. Please make sure to commit using Conventional Commits (`docs: update guides`).
-
-Thanks for helping out!
+Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages (for example, `docs: update guides`).

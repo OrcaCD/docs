@@ -3,54 +3,49 @@ title: Tailscale
 description: Run OrcaCD privately in your tailnet with Tailscale
 ---
 
-With [Tailscale](https://tailscale.com) you can run the OrcaCD Hub without exposing it to the public internet. The Hub is only reachable from devices in your tailnet, and Agents on other machines connect to it over the tailnet as well. [Tailscale Serve](https://tailscale.com/kb/1312/serve) replaces the reverse proxy: it terminates TLS with a certificate for the MagicDNS name of the machine and forwards the requests to the Hub.
+Run OrcaCD privately in your [Tailscale](https://tailscale.com) tailnet with no public ports exposed. [Tailscale Serve](https://tailscale.com/kb/1312/serve) replaces your reverse proxy, handling HTTPS via MagicDNS and forwarding traffic to the Hub.
 
 ## Prerequisites
 
-- A [Tailscale](https://tailscale.com) account with [MagicDNS](https://tailscale.com/kb/1081/magicdns) and [HTTPS certificates](https://tailscale.com/kb/1153/enabling-https) enabled in the admin console. HTTPS is required, because the login cookie is always marked as `Secure`.
-- The Hub (and optionally an Agent) installed as described in the [installation guide](/docs/setup/installation).
+- [Tailscale](https://tailscale.com) with [MagicDNS](https://tailscale.com/kb/1081/magicdns) and [HTTPS certificates](https://tailscale.com/kb/1153/enabling-https) enabled (required for `Secure` auth cookies)
+- Hub (and optionally an Agent) set up via [Installation](/docs/setup/installation)
 
 <Callout>
-	The MagicDNS name of your machine, e.g. `orca.tail1234.ts.net`, will be published in the public
-	Certificate Transparency logs once a certificate is issued for it. The Hub itself stays private.
+	Issuing a Tailscale HTTPS certificate logs your MagicDNS name (e.g., `orca.tail1234.ts.net`) in
+	public Certificate Transparency logs, while the Hub itself stays private to your tailnet.
 </Callout>
 
 ## Tailscale on the Host
 
-The easiest setup is to install Tailscale directly on the machine that runs the Hub. The Hub keeps listening on `127.0.0.1:8080` as in the default `docker-compose.yml`.
+The simplest approach is running Tailscale directly on the Hub host while the Hub listens on `127.0.0.1:8080`.
 
 ### Install Tailscale [step]
 
-Install Tailscale on the host and connect it to your tailnet, see the [Tailscale install guide](https://tailscale.com/download/linux):
+Install Tailscale ([Linux guide](https://tailscale.com/download/linux)) and join your tailnet:
 
 ```bash
 curl -fsSL https://tailscale.com/install.sh | sh
 sudo tailscale up --hostname=orca
 ```
 
-The Hub will be reachable at `https://orca.<tailnet>.ts.net`. You can find the name of your tailnet in the [DNS settings](https://login.tailscale.com/admin/dns) of the admin console.
+Find your tailnet suffix in [Tailscale DNS settings](https://login.tailscale.com/admin/dns) to build `https://orca.<tailnet>.ts.net`.
 
 ### Configure the Hub [step]
 
-Set `APP_URL` to the MagicDNS name of the machine. It has to match the URL in the browser exactly:
-
-```bash title=".env"
-APP_URL=https://orca.tail1234.ts.net
-```
-
-Tailscale Serve sends the IP address of the client in the `X-Forwarded-For` header. The Hub only uses this header if the request comes from a trusted proxy. Requests from the host to the published port reach the Hub from the gateway of the Docker network, so add it to `TRUSTED_PROXIES`:
+Set `APP_URL` to your exact MagicDNS URL, then find the Docker network gateway IP (replace `orca_default` if your Compose project uses another network name):
 
 ```bash
 docker network inspect orca_default --format '{{(index .IPAM.Config 0).Gateway}}'
 ```
 
-Replace `orca_default` with the network of your Compose project (`docker network ls`), and use the output:
+Add both to `.env` so the Hub trusts `X-Forwarded-For` headers from Tailscale Serve:
 
 ```bash title=".env"
+APP_URL=https://orca.tail1234.ts.net
 TRUSTED_PROXIES=172.18.0.1
 ```
 
-Recreate the Hub so it picks up the new values:
+Recreate the Hub container:
 
 ```bash
 docker compose up -d hub
@@ -58,19 +53,24 @@ docker compose up -d hub
 
 ### Start Tailscale Serve [step]
 
-Forward HTTPS traffic from the tailnet to the Hub:
+Proxy tailnet HTTPS traffic to port `8080`. This persists across reboots and can be checked with `tailscale serve status`:
 
 ```bash
 sudo tailscale serve --bg 8080
 ```
 
-The configuration is persistent and survives restarts. Check it with `tailscale serve status`. Open `https://orca.<tailnet>.ts.net` from a device in your tailnet and continue with [creating an admin account](/docs/setup/installation#create-an-admin-account).
+Open `https://orca.<tailnet>.ts.net` from a tailnet device and [create your admin account](/docs/setup/installation#create-an-admin-account).
 
 ## Tailscale as a Sidecar Container
 
-If you don't want to install Tailscale on the host, you can run it as a container next to the Hub. The Hub shares the network of the Tailscale container, so it is only reachable through the tailnet.
+Run Tailscale alongside the Hub in Docker so the Hub shares the sidecar's network and has no host port published.
 
-Create an [auth key](https://tailscale.com/kb/1085/auth-keys) in the admin console and add a Tailscale service to your `docker-compose.yml`:
+<Steps>
+<Step>
+
+### Add the sidecar service
+
+Create a Tailscale [auth key](https://tailscale.com/kb/1085/auth-keys) and update `docker-compose.yml`:
 
 ```yml title="docker-compose.yml" lineNumbers
 services:
@@ -103,7 +103,10 @@ services:
       - ./data/hub:/app/data
 ```
 
-Create `tailscale/serve.json` to forward HTTPS traffic to the Hub. Tailscale replaces `${TS_CERT_DOMAIN}` with the MagicDNS name of the container:
+</Step>
+<Step>
+
+### Create `tailscale/serve.json`
 
 ```json title="tailscale/serve.json" lineNumbers
 {
@@ -124,26 +127,27 @@ Create `tailscale/serve.json` to forward HTTPS traffic to the Hub. Tailscale rep
 }
 ```
 
-In this setup Tailscale Serve connects to the Hub via `127.0.0.1`, so set the `.env` values accordingly:
+</Step>
+<Step>
+
+### Update `.env` (and local `agent.env`)
 
 ```bash title=".env"
 APP_URL=https://orca.tail1234.ts.net
 TRUSTED_PROXIES=127.0.0.1
 ```
 
-If the Agent runs in the same Compose project, it can no longer reach the Hub as `hub`, because the Hub now uses the network of the Tailscale container. Set `HUB_URL=http://tailscale:8080` in its `agent.env` instead. The connection between Hub and Agent is [end-to-end encrypted](/docs/advanced/security#hub-and-agent-communication), even without TLS.
+If an Agent runs in the same Compose project, point it at `HUB_URL=http://tailscale:8080` instead of `hub`. Hub-Agent traffic is [end-to-end encrypted](/docs/advanced/security#why-is-it-safe-by-default) even without TLS.
+
+</Step>
+</Steps>
 
 ## Connecting Agents
 
-An Agent on the same machine as the Hub doesn't need Tailscale. It can connect to the Hub through the Docker network, e.g. with `HUB_URL=http://hub:8080`.
+- **Same host as Hub**: connect over the Docker network (`HUB_URL=http://hub:8080`, or `http://tailscale:8080` with the sidecar).
+- **Remote hosts**: install Tailscale on the Agent host and set `HUB_URL=https://orca.tail1234.ts.net` in `agent.env`.
 
-For Agents on other machines, install Tailscale on these machines as well and set `HUB_URL` to the MagicDNS name of the Hub:
-
-```bash title="agent.env"
-HUB_URL=https://orca.tail1234.ts.net
-```
-
-Containers can reach the tailnet through Tailscale on the host, but they don't always use MagicDNS to resolve names. If the Agent can't resolve the name of the Hub, add it with its Tailscale IP (`tailscale ip -4` on the Hub machine) to the Agent service:
+If containers on a remote host cannot resolve MagicDNS names, map the Hub's Tailscale IP (`tailscale ip -4` on the Hub host) via `extra_hosts`:
 
 ```yml title="docker-compose.yml"
 services:
@@ -154,7 +158,7 @@ services:
 
 ## Restricting Access
 
-Everyone who can reach the Hub in your tailnet can open the login page. Use the [access control policy](https://tailscale.com/kb/1018/acls) of your tailnet to restrict access to the Hub to your admins and Agents, for example with tags:
+Limit who in your tailnet can reach port `443` using a [tailnet ACL policy](https://tailscale.com/kb/1018/acls):
 
 ```json title="Tailnet policy file" lineNumbers
 {
@@ -172,7 +176,7 @@ Everyone who can reach the Hub in your tailnet can open the login page. Use the 
 }
 ```
 
-Additionally, you can restrict the Hub to Tailscale IP addresses with `ALLOWED_IPS`:
+Optionally restrict the Hub to Tailscale IPs in `.env`:
 
 ```bash title=".env"
 ALLOWED_IPS=100.64.0.0/10,fd7a:115c:a1e0::/48
@@ -180,13 +184,19 @@ ALLOWED_IPS=100.64.0.0/10,fd7a:115c:a1e0::/48
 
 ## Webhooks and GitHub Actions
 
-Git providers, container registries and GitHub Actions can't reach a Hub that is only available in your tailnet. You can either rely on [polling](/docs/advanced/architecture/repositories#sync-strategies), or make the Hub publicly reachable with [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) instead of Tailscale Serve:
+External Git providers, registries, and GitHub Actions cannot reach a private tailnet Hub. Use [polling](/docs/advanced/architecture/repositories#sync-strategies), or expose the Hub via [Tailscale Funnel](https://tailscale.com/kb/1223/funnel):
+
+<Tabs items={["Host Install", "Sidecar Container"]}>
+<Tab value="Host Install">
 
 ```bash
 sudo tailscale funnel --bg 8080
 ```
 
-For the [sidecar container](#tailscale-as-a-sidecar-container), enable Funnel in `tailscale/serve.json` instead:
+</Tab>
+<Tab value="Sidecar Container">
+
+Enable `AllowFunnel` in `tailscale/serve.json` (see [Sidecar setup](#tailscale-as-a-sidecar-container)):
 
 ```json title="tailscale/serve.json"
 {
@@ -198,24 +208,25 @@ For the [sidecar container](#tailscale-as-a-sidecar-container), enable Funnel in
 }
 ```
 
-With Funnel the whole Hub is public. Restrict the UI and API to your tailnet with `ALLOWED_IPS`, as shown above. `ALLOWED_IPS` does not apply to webhooks, GitHub Actions, the health check and Agent connections, so they keep working from the internet. Tailscale passes the real IP of public clients to the Hub, so they are blocked by `ALLOWED_IPS` and rate limiting works as expected.
+</Tab>
+</Tabs>
+
+Funnel makes the Hub reachable publicly, so set `ALLOWED_IPS` to keep the UI and API private to your tailnet. Webhooks, GitHub Actions, health checks, and Agent connections bypass `ALLOWED_IPS` while still respecting rate limits using real client IPs.
 
 <Callout type="warn">
-	Only use Funnel together with `ALLOWED_IPS` and follow the other recommendations on the [security
-	page](/docs/advanced/security), as the Hub is exposed to the internet.
+	Always pair Funnel with `ALLOWED_IPS` and review the [security guide](/docs/advanced/security)
+	before exposing the Hub.
 </Callout>
 
-## Services in your Tailnet
+## Services in Your Tailnet
 
-The Hub blocks requests to private IP addresses, including the Tailscale range `100.64.0.0/10`, to prevent [SSRF attacks](/docs/advanced/security#outbound-requests-ssrf-protection). If your Git server, OIDC provider or notification service is only reachable in your tailnet, allow its Tailscale IP with `ALLOWED_INTERNAL_IPS`:
+OrcaCD's [SSRF protection](/docs/advanced/security#why-is-it-safe-by-default) blocks private IPs including `100.64.0.0/10`. Allow individual tailnet services (Git, OIDC, notifications) by single IP rather than the entire range:
 
 ```bash title=".env"
 ALLOWED_INTERNAL_IPS=100.101.102.104
 ```
 
-Allow single IPs rather than the whole tailnet range.
-
-This requires that the Hub can reach the tailnet. With Tailscale on the host this works out of the box. The sidecar container uses userspace networking by default, which only handles incoming connections. To make outgoing connections work, switch it to kernel networking:
+Host installs reach the tailnet automatically. For the sidecar container (which defaults to incoming-only userspace networking), switch to kernel networking for outbound requests:
 
 ```yml title="docker-compose.yml"
 services:

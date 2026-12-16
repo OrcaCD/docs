@@ -3,12 +3,10 @@ title: AI Agents
 description: Connect AI coding agents like Claude Code and Codex to OrcaCD with skills and the MCP server
 ---
 
-OrcaCD works with AI coding agents through the Hub's MCP server and a set of skills.
+Connect AI coding agents to OrcaCD through the Hub's built-in MCP server and the [OrcaCD/skills](https://github.com/OrcaCD/skills) plugin.
 
-- **The MCP server** of the Hub gives the agent access to your OrcaCD: it can list applications and agents, read the compose file, warnings and deploy errors of an application, and deploy it after showing you a preview.
-- **Skills** guide the agent through writing compose files that pass the [deployment policy](/docs/advanced/security#compose-deployment-policy), fixing failed deploys, and setting up or migrating to OrcaCD.
-
-Both are part of the OrcaCD plugin for Claude Code and Codex from the [OrcaCD/skills](https://github.com/OrcaCD/skills) repository.
+- **MCP server**: lets agents inspect applications, agents, warnings, and deploy errors, and deploy after showing a diff preview.
+- **Skills**: guide agents in writing policy-compliant Compose files, fixing failed deploys, and setting up or migrating to OrcaCD.
 
 <Callout>The MCP server is available since OrcaCD v0.6.0.</Callout>
 
@@ -25,95 +23,107 @@ codex plugin add orcacd@orcacd
 ```
 
 ```bash tab="Other agents"
-# Cursor, OpenCode, Gemini CLI and other agents that support Agent Skills
+# Cursor, OpenCode, Gemini CLI, and other Agent Skills clients
 npx skills add OrcaCD/skills
 ```
 
-The plugin is updated with every change in the repository. Run `/plugin marketplace update orcacd` in Claude Code or `codex plugin marketplace upgrade orcacd` in Codex to get the latest version.
+To update later, run `/plugin marketplace update orcacd` in Claude Code or `codex plugin marketplace upgrade orcacd` in Codex.
 
 ## Connecting to the MCP Server
 
-The Hub serves the MCP server at `https://orcacd.example.com/api/v1/mcp` (with your `APP_URL`). It uses the streamable HTTP transport, so there is nothing to install.
+The Hub exposes a streamable HTTP MCP endpoint at `<APP_URL>/api/v1/mcp`, with nothing local to install.
 
-### Claude Code
+<Tabs items={["Claude Code", "Codex", "Other Clients"]}>
+<Tab value="Claude Code">
 
-When you install the plugin, Claude Code asks for the URL of your Hub, e.g. `https://orcacd.example.com`. You can also set it later with `/plugin configure orcacd@orcacd`. Then run `/mcp`, select the `orcacd` server and authenticate.
+Installing the plugin prompts for your Hub URL (e.g., `https://orcacd.example.com`), or configure it later with `/plugin configure orcacd@orcacd`. Then run `/mcp`, select `orcacd`, and authenticate.
 
-Without the plugin, add the server yourself:
+Without the plugin, register the server directly:
 
 ```bash
 claude mcp add --transport http orcacd https://orcacd.example.com/api/v1/mcp
 ```
 
-### Codex
+</Tab>
+<Tab value="Codex">
 
-Codex plugins can't ask for the URL of your Hub, so add the server yourself:
+Codex plugins cannot prompt for your Hub URL, so add the server manually:
 
 ```bash
 codex mcp add orcacd --url https://orcacd.example.com/api/v1/mcp
 ```
 
-Codex starts the login right away. Run `codex mcp login orcacd` to log in again later.
+Codex starts OAuth login immediately. Run `codex mcp login orcacd` to re-authenticate later.
 
-### Other Clients
+</Tab>
+<Tab value="Other Clients">
 
-Add `https://orcacd.example.com/api/v1/mcp` as a remote MCP server. Clients that support OAuth open OrcaCD to log in. For clients without OAuth, create an API token under **Settings → API Tokens** and send it as `Authorization: Bearer <token>` header.
+Add `https://orcacd.example.com/api/v1/mcp` as a remote HTTP MCP server.
+
+- **OAuth clients**: open OrcaCD in your browser to sign in.
+- **Token clients**: create a token under **Settings → API Tokens** and pass `Authorization: Bearer <token>`.
+
+</Tab>
+</Tabs>
 
 ## Login and Permissions
 
-When a client connects for the first time, OrcaCD opens in your browser. Log in, check the name of the client and choose what it may do:
+On first connection, OrcaCD opens in your browser so you can approve the client and its scopes:
 
-| Scope                | Allows the agent to                                                        |
-| -------------------- | -------------------------------------------------------------------------- |
-| `application:read`   | List applications and read their compose file, status, warnings and errors |
-| `agent:read`         | List Agents and their status                                               |
-| `application:deploy` | Preview and deploy applications                                            |
+| Scope                | Allows the agent to                                                    |
+| -------------------- | ---------------------------------------------------------------------- |
+| `application:read`   | List applications and read Compose files, status, warnings, and errors |
+| `agent:read`         | List Agents and their status                                           |
+| `application:deploy` | Preview diffs and deploy applications                                  |
 
-The agent can never do more than your own role allows, and your role needs the permission to create API tokens.
-
-The client gets an API token that only works for the MCP server. It shows up with an **App** badge under **Settings → API Tokens**, where you can revoke it at any time. The token is renewed automatically and expires when the client hasn't used it for 30 days.
+- Agents are capped by your own role, which must allow creating API tokens.
+- Issued tokens only work on the MCP endpoint, appear with an **App** badge under **Settings → API Tokens**, auto-renew on use, and expire after 30 days of inactivity.
 
 ## Tools
 
-| Tool                 | Scope                | Description                                                                                             |
-| -------------------- | -------------------- | ------------------------------------------------------------------------------------------------------- |
-| `list_applications`  | `application:read`   | Lists the applications with their sync and health status, Agent and last sync error                     |
-| `get_application`    | `application:read`   | Returns an application with its compose file, compose warnings, last sync error and recent events       |
-| `list_agents`        | `agent:read`         | Lists the Agents with their status and versions                                                         |
-| `preview_deploy`     | `application:deploy` | Shows the diff between the running compose file and the one that would be deployed, plus warnings       |
-| `deploy_application` | `application:deploy` | Deploys the application, like the **Deploy** button. Needs the `previewId` returned by `preview_deploy` |
+| Tool                 | Scope                | Description                                                                         |
+| -------------------- | -------------------- | ----------------------------------------------------------------------------------- |
+| `list_applications`  | `application:read`   | Lists applications with sync/health status, Agent, and last sync error              |
+| `get_application`    | `application:read`   | Returns an application's Compose file, warnings, last sync error, and recent events |
+| `list_agents`        | `agent:read`         | Lists Agents with status and versions                                               |
+| `preview_deploy`     | `application:deploy` | Shows the Compose diff and warnings before deploying                                |
+| `deploy_application` | `application:deploy` | Triggers a deploy using the `previewId` returned by `preview_deploy`                |
 
 ### Deploying with an Agent
 
-An agent can only deploy what it showed you before. `deploy_application` needs the `previewId` of a `preview_deploy` call, and OrcaCD refuses the deploy when:
+`deploy_application` requires a `previewId` from `preview_deploy` so the agent can only deploy what it previewed. OrcaCD rejects the deploy if:
 
-- the application changed since the preview, e.g. a new commit or another Agent,
-- the preview is older than 10 minutes,
-- the preview was already used or belongs to another user.
+- The application changed after the preview (for example, a new commit or Agent).
+- The preview is older than 10 minutes.
+- The preview was already used or created by another user.
 
-`deploy_application` is marked as destructive, so most clients ask you to confirm it as well. The deploy runs in the background and is recorded in the history of the application like a manual deploy.
+`deploy_application` is marked destructive so clients prompt for confirmation, runs in the background, and logs to history like a manual deploy.
 
-The MCP server deploys the commit OrcaCD already knows. It doesn't sync the repository, so after pushing a fix, wait for the [sync](/docs/advanced/architecture/repositories#sync-strategies) or click **Sync repository** on the details page of the application.
+<Callout>
+	MCP deploys the commit OrcaCD already has and does not sync Git. After pushing a fix, wait for the
+	[repository sync](/docs/advanced/architecture/repositories#sync-strategies) or click **Sync
+	repository** first.
+</Callout>
 
 ## Disabling the MCP Server
 
-Set `DISABLE_MCP=true` in the `.env` file of the Hub to turn the MCP server off. The endpoint then returns `404`. See [environment variables](/docs/configuration/env-variables#hub).
+Set `DISABLE_MCP=true` in the Hub's `.env` file so `/api/v1/mcp` returns `404`. See [environment variables](/docs/configuration/env-variables#hub).
 
 ## Troubleshooting
 
-- **The client can't log in:** The OAuth metadata uses `APP_URL`, so it must be the URL the client uses. If your reverse proxy only forwards some paths, also forward `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` to the Hub.
-- **Tools are missing:** The client only sees the tools of the scopes you approved. Revoke the token under **Settings → API Tokens** and connect again to choose other scopes.
-- **`404` from `/api/v1/mcp`:** The MCP server is disabled with `DISABLE_MCP`, or the Hub runs in demo mode.
+- **Client cannot log in**: `APP_URL` must match the URL the client connects to. If your reverse proxy routes selectively, forward `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` to the Hub.
+- **Missing tools**: clients only see tools for approved scopes. Revoke the token in **Settings → API Tokens** and reconnect to change scopes.
+- **`404` on `/api/v1/mcp`**: `DISABLE_MCP=true` is set, or the Hub is running in demo mode.
 
 ## Skills
 
-| Skill                   | Use it to                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| `writing-compose-files` | Write or review compose files and the repository layout, so they pass the deployment policy |
-| `fixing-failed-deploys` | Find the cause of a failed, rolled back or unhealthy application and fix it                 |
-| `setting-up-orcacd`     | Install the Hub and an Agent, connect a repository and the MCP server                       |
-| `migrating-to-orcacd`   | Move manual `docker compose` stacks, Portainer stacks or Watchtower to OrcaCD               |
+| Skill                   | Use it to                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `writing-compose-files` | Write or review Compose files that pass the [deployment policy](/docs/advanced/security#compose-deployment-policy) |
+| `fixing-failed-deploys` | Diagnose and fix failed, rolled-back, or unhealthy deployments                                                     |
+| `setting-up-orcacd`     | Install the Hub and Agent, connect a repo, and set up MCP                                                          |
+| `migrating-to-orcacd`   | Migrate manual `docker compose`, Portainer, or Watchtower stacks to OrcaCD                                         |
 
-The `writing-compose-files` skill works from your repository. The `fixing-failed-deploys` skill uses MCP to read live application state and can redeploy with the `application:deploy` scope. Without MCP, the agent asks you for application details from the Hub and guides you through redeploying in the UI.
-
-The agent loads a skill on its own when your request matches it, e.g. "Write a compose file for Nextcloud that I can deploy with OrcaCD" or "My OrcaCD deploy failed, why?".
+- `writing-compose-files` works locally in your repo without MCP.
+- `fixing-failed-deploys` reads live state via MCP (or guides you manually if MCP is not connected).
+- Agents load skills automatically from prompts like _"Write a Compose file for Nextcloud for OrcaCD"_ or _"Why did my OrcaCD deploy fail?"_.

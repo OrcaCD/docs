@@ -10,23 +10,21 @@ description: Get OrcaCD running quickly with Docker
 
 ## Prerequisites
 
-OrcaCD consists of two components: the **Hub**, the central control plane that serves the web UI and manages your deployments, and the **Agent**, which runs on every machine where applications should be deployed and executes the deployments there. One Hub can manage many Agents on different machines, but both can also run together on a single machine, which is what this quickstart sets up. See the [architecture overview](../advanced/architecture/overview) for more details.
+OrcaCD runs as two components: the **Hub** (control plane and web UI) and one or more **Agents** (deployment workers on target hosts). This guide runs both on one machine. See the [architecture overview](../advanced/architecture/overview) for multi-host setups.
 
-Before you start, make sure you have:
+Make sure you have:
 
-- A machine to run the Hub and Agent on - typically a Linux server like a VPS, but any machine with Docker works
-- [Docker Engine](https://docs.docker.com/engine/install/) with the [Docker Compose plugin](https://docs.docker.com/compose/install/) installed.
-- For a publicly reachable setup: a domain with a DNS record pointing to your server, and a reverse proxy which also handles TLS. By default the Hub only listens on `127.0.0.1:8080`, and you put your own reverse proxy (Nginx, Caddy, Traefik, ...) in front of it. See the [reverse proxy guide](../guides/reverse-proxy).
+- A machine running [Docker Engine](https://docs.docker.com/engine/install/) with the [Docker Compose plugin](https://docs.docker.com/compose/install/)
+- For public access: a domain pointing to your server and a TLS-terminating reverse proxy (Nginx, Caddy, Traefik, etc.), since the Hub listens on `127.0.0.1:8080` by default. See the [reverse proxy guide](../guides/reverse-proxy).
 
 <Callout>
-	Just testing OrcaCD locally? You can skip the domain and reverse proxy setup, set
-	`APP_URL=http://localhost:8080` in the `.env` file and `HUB_URL=http://hub:8080` in the
-	`agent.env` file, and access the Hub at `http://localhost:8080`.
+	Testing locally? Skip the domain and reverse proxy, set `APP_URL=http://localhost:8080` in `.env`
+	and `HUB_URL=http://hub:8080` in `agent.env`, then open `http://localhost:8080`.
 </Callout>
 
 ## Start Hub and Agent [step]
 
-Download the [`docker-compose.yml`](https://raw.githubusercontent.com/OrcaCD/orca-cd/main/docker-compose.yml), the [`.env`](https://raw.githubusercontent.com/OrcaCD/orca-cd/main/.env.example) file for the Hub and the [`agent.env`](https://raw.githubusercontent.com/OrcaCD/orca-cd/main/agent.env.example) file for the Agent:
+Download [`docker-compose.yml`](https://raw.githubusercontent.com/OrcaCD/orca-cd/main/docker-compose.yml), [`.env`](https://raw.githubusercontent.com/OrcaCD/orca-cd/main/.env.example) (Hub), and [`agent.env`](https://raw.githubusercontent.com/OrcaCD/orca-cd/main/agent.env.example) (Agent):
 
 ```bash tab="curl"
 curl -o docker-compose.yml https://raw.githubusercontent.com/OrcaCD/orca-cd/main/docker-compose.yml
@@ -40,30 +38,24 @@ wget -O .env https://raw.githubusercontent.com/OrcaCD/orca-cd/main/.env.example
 wget -O agent.env https://raw.githubusercontent.com/OrcaCD/orca-cd/main/agent.env.example
 ```
 
-Edit both files according to the instructions in them. The most important values in the `.env` file of the Hub are:
+Set the required values in `.env` (Hub):
 
-- `APP_URL` - the URL under which the Hub will be reachable. OrcaCD does not provision this URL for you: it is your domain pointing at your reverse proxy (e.g. `https://orcacd.example.com`).
-- `APP_SECRET` - used for authentication and database encryption. Generate one with `openssl rand -base64 42`.
+- `APP_URL`: your public domain pointing at the reverse proxy (e.g., `https://orcacd.example.com`).
+- `APP_SECRET`: secret for auth and database encryption. Generate one with `openssl rand -base64 42`.
 
-In the `agent.env` file of the Agent:
+Set the required values in `agent.env` (Agent):
 
-- `HUB_URL` - the URL the Agent uses to reach the Hub, usually the same as `APP_URL`.
-- `AUTH_TOKEN` - leave empty for now; you will create it in the Hub UI in a later step.
+- `HUB_URL`: URL the Agent uses to reach the Hub (usually the same as `APP_URL`).
+- `AUTH_TOKEN`: leave empty for now. You will generate it in the UI below.
 
 <Callout type="warn">
-	Do not put `APP_SECRET` into the `agent.env` file or give the Agent the `.env` file of the Hub.
-	Compose files deployed by the Agent can read the Agent's environment.
+	Never put `APP_SECRET` in `agent.env` or share the Hub's `.env` file with the Agent. Deployed
+	Compose files can read the Agent's environment.
 </Callout>
 
-We recommend customizing other environment variables as needed.
-See the [environment variables page](../configuration/env-variables) for more details.
+See [environment variables](../configuration/env-variables) for all configuration options. Remove the `agent` service from `docker-compose.yml` if you want to run Agents only on remote hosts.
 
-<Callout>
-	Remove the Agent part from the compose file if you don't want to deploy it to the same machine as
-	the Hub.
-</Callout>
-
-Start the Hub and the Agent:
+Start both services:
 
 ```bash
 docker compose up -d
@@ -71,23 +63,26 @@ docker compose up -d
 
 ## Configure your Reverse Proxy [step]
 
-By default the hub only listens on port `8080` on localhost. Configure your reverse proxy to forward traffic from your domain to the Hub. See the [reverse proxy guide](../guides/reverse-proxy) for instructions for Nginx, Caddy and Traefik.
+The Hub binds to `127.0.0.1:8080` by default. Forward traffic from your domain to the Hub using your reverse proxy. See the [reverse proxy guide](../guides/reverse-proxy) for Nginx, Caddy, and Traefik examples.
 
 ## Create an Admin Account [step]
 
-As long as no user exists, the Hub prints a one-time setup code to its logs on every start. You need this code to create the first admin account:
+Until the first user exists, the Hub logs a one-time setup code on every start:
 
 ```bash
 docker compose logs hub | grep setup-code
 ```
 
-The log entry also contains a link like `https://orcacd.example.com/register#setup-code=XXXX-XXXX-XXXX-XXXX`. Open it to get the code filled in automatically, or open `https://orcacd.example.com/register` and enter the code manually. Then enter your name and email address and create a [passkey](../advanced/passkeys). OrcaCD has no passwords, and passkeys only work if the Hub is reachable via HTTPS or on `localhost`.
+- Open the printed link (`https://orcacd.example.com/register#setup-code=XXXX-XXXX-XXXX-XXXX`) to prefill the code, or enter it manually at `/register`.
+- Enter your name and email, then register a [passkey](../advanced/passkeys). OrcaCD has no passwords, and passkeys require HTTPS or `localhost`.
 
 ![Setup Admin Account](/assets/docs/account-setup.png?url)
 
 ## Connect your first Agent [step]
 
-Navigate to the Agents page, click "Add Agent" and enter a name. The setup dialog shows the generated token and a `compose.yml` for the Agent. As the Agent from this quickstart is already part of your `docker-compose.yml`, select **Copy agent auth token** in the menu next to **Copy** and add the token as `AUTH_TOKEN` to the `agent.env` file. Then recreate the Agent container so it picks up the new value (a plain `docker compose restart` does not reload the env file):
+1. Open **Agents**, click **Add Agent**, and enter a name.
+2. In the setup dialog, open the menu next to **Copy** and select **Copy agent auth token** (shown once).
+3. Add the token as `AUTH_TOKEN` in `agent.env` and recreate the Agent container (`docker compose restart` does not reload env files):
 
 ```bash
 docker compose up -d agent
@@ -95,8 +90,8 @@ docker compose up -d agent
 
 ![Setup Agent](/assets/docs/create-agent.png?url)
 
-The dialog waits for the first connection and switches to **Connected** as soon as the Agent is online. The token is only shown once.
+The dialog waits and switches to **Connected** as soon as the Agent comes online.
 
 ## Start Deploying [step]
 
-Add your first repository and create your first deployment. Connect an [OIDC provider](../guides/oidc) to allow your team to log in, or add them on the admin page and send them an [enrollment code](../advanced/passkeys#adding-users). Use [roles](../advanced/roles) to control what they can do.
+Add a repository and create your first application. Invite teammates via an [OIDC provider](../guides/oidc) or [passkey enrollment codes](../advanced/passkeys#adding-users), and manage access with [roles](../advanced/roles).

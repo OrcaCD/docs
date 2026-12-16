@@ -33,7 +33,7 @@ Before saving, the hub sends a test notification with the entered configuration.
 
 ## Managing Notifications
 
-After creation, only **Enabled**, the selected events and the scope can be edited. To change the name, type or provider configuration, delete the notification and create a new one. **Send Test** in the row menu also works for disabled notifications.
+After creation, only **Enabled**, the selected events, the scope and the [message templates](#message-templates) can be edited. To change the name, type or provider configuration, delete the notification and create a new one. **Send Test** in the row menu also works for disabled notifications.
 
 The **Status** column shows the result of the last delivery attempt. Delivery errors are logged by the hub. Credentials are removed from error messages: URLs are reduced to their scheme and host, so webhook tokens, passwords and API keys are not exposed.
 
@@ -49,6 +49,47 @@ A notification is sent when the notification is enabled, the event is selected, 
 
 You can combine notifications: use one notification with the "All" switches for a global channel, and add separate notifications that cover only specific resources for channels that should only receive specific alerts.
 
+## Message Templates
+
+By default, a notification sends a short text such as `Error: deployment failed for my-app`. Under **Message templates** in the events step or in the edit dialog, you can replace this text with your own, for example to mention a role or add a link. Each resource type has its own template. The tabs at the top of the dialog select which one you edit. Templates are optional: a resource type without a template keeps the default text.
+
+Templates use Go's [`text/template`](https://pkg.go.dev/text/template) syntax. Placeholders are written as `{{.Name}}`:
+
+| Placeholder        | Available for | Content                                                            |
+| ------------------ | ------------- | ------------------------------------------------------------------ |
+| `{{.Message}}`     | All           | The default text of the notification                               |
+| `{{.Event}}`       | All           | The event, e.g. `application.deployment.failed` or `agent.offline` |
+| `{{.URL}}`         | All           | Link to the resource in OrcaCD, based on `APP_URL`                 |
+| `{{.Error}}`       | All           | The error, shortened to 500 characters. Empty if nothing failed.   |
+| `{{.Application}}` | Applications  | Name of the application                                            |
+| `{{.Commit}}`      | Applications  | Short commit hash of the application                               |
+| `{{.Agent}}`       | Agents        | Name of the agent                                                  |
+| `{{.Repository}}`  | Repositories  | Name of the repository                                             |
+
+Besides placeholders, templates support `if`, `else`, `else if` and `with`, comparisons with `eq` and `ne`, and `and`, `or` and `not`. Other functions, variables and loops are rejected. A template can be up to 2,000 characters long.
+
+```go title="Only mention the team on failures"
+{{.Message}}{{if .Error}} <@&123456789012345678>{{end}}
+```
+
+```go title="Custom text for single events"
+{{if eq .Event "application.deployment.succeeded"}}✅ {{.Application}} is live at {{.Commit}}{{end}}
+```
+
+A template that writes nothing for an event, like the second example for every event except successful deployments, falls back to the default text for that event. This way you can customize only the events you care about.
+
+### Testing and validation
+
+The hub checks a template when you leave the events step and when you save. Unknown placeholders, syntax errors and unsupported functions are shown in the dialog. A template that writes nothing for any event is rejected as well.
+
+In the edit dialog, **Send test with this template** sends a message rendered with sample data of the selected resource type, for example `example-app` or `example-agent`. The template does not have to be saved for this.
+
+If a saved template still fails while sending, the hub sends the default text instead and logs a warning, so no notification is lost.
+
+### Mentions
+
+Mentions are written in the syntax of the target service and are sent as they are, for example `<@USER_ID>` or `<@&ROLE_ID>` on Discord and `<!here>` or `<@USER_ID>` on Slack. Discord only pings mentions in messages of up to 2,000 characters. Longer messages are sent as an embed.
+
 ## Network Access
 
 All notification traffic goes through OrcaCD's SSRF protection, including SMTP connections. Connections to private, loopback and link-local addresses are blocked. If you run a self-hosted target on a private IP, for example a Gotify server, an SMTP relay or a webhook receiver in your local network, add its IP or CIDR range to [`ALLOWED_INTERNAL_IPS`](/docs/configuration/env-variables).
@@ -62,7 +103,7 @@ Most providers only need a webhook URL or the server and credentials of the serv
 - **Microsoft Teams**: Create an [Incoming Webhook connector](https://support.microsoft.com/en-US/Workflows/send-messages-in-teams-using-incoming-webhooks) in your channel. The URL must use `https`.
 - **Gotify**: Create an application token under **Apps** in the Gotify UI.
 - **Email (SMTP)**: Enter the host without scheme or port. **Use TLS** enables STARTTLS and is on by default. Multiple recipients can be separated by commas or new lines.
-- **Generic Webhook**: Sends a `POST` request with `Content-Type: application/json` and the notification text in the `message` field. Additional headers are entered one per line as `Header-Name: value`.
+- **Generic Webhook**: Sends a `POST` request with `Content-Type: application/json` and the notification text in the `message` field. If a [message template](#message-templates) is set, the field contains the rendered template. Additional headers are entered one per line as `Header-Name: value`.
 
 ```json title="Generic Webhook body"
 {

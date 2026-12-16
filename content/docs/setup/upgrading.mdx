@@ -3,36 +3,46 @@ title: Upgrading
 description: Keep your OrcaCD installation up to date
 ---
 
-<Callout title="Before upgrading" type="warn">
-	Before upgrading OrcaCD in production, we strongly recommend creating a backup of your database
-	and keeping a copy of your current `.env` and `docker-compose.yml` files. This gives you a
-	rollback path if something goes wrong.
+Check the [changelog](https://github.com/OrcaCD/orca-cd/blob/main/CHANGELOG.md) for breaking changes before upgrading.
 
-    To create a backup of your database, you can run the following command:
+<Steps>
+<Step>
 
-    ```bash
-    docker compose exec hub /app/hub export
-    ```
+### Back up the database and config
 
-    The backup is written to `./data/hub/hub-export-YYYYMMDD-HHMMSS.db` on the host. Make sure to include this file in your backup strategy. See the [CLI reference](../advanced/cli#export) for more details.
+Export the Hub database and keep a copy of your current `.env` and `docker-compose.yml`:
 
-</Callout>
+```bash
+docker compose exec hub /app/hub export
+```
 
-Before upgrading, check the [changelog](https://github.com/OrcaCD/orca-cd/blob/main/CHANGELOG.md) for breaking changes.
+The backup is written to `./data/hub/hub-export-YYYYMMDD-HHMMSS.db`. See [`hub export`](../advanced/cli#export) for details.
 
-If you pinned the image versions in your `docker-compose.yml` (recommended), update the tags of the `hub` and `agent` images first. Then pull the new images and recreate the containers:
+</Step>
+<Step>
+
+### Pull and recreate containers
+
+If you pin image versions in `docker-compose.yml` (recommended), update both the `hub` and `agent` tags first, then pull and restart:
 
 ```bash
 docker compose pull && docker compose up -d
 ```
 
+</Step>
+</Steps>
+
 <Callout>
-	Always upgrade the Hub and all Agents to the same version. Changes to the encrypted connection
-	between Hub and Agent can prevent older Agents from connecting to a newer Hub and vice versa.
+	Always upgrade the Hub and all Agents to the same version. Protocol changes can prevent mismatched
+	Hub and Agent versions from connecting.
 </Callout>
 
 ## Downgrading
 
-An older Hub refuses to start on a database that a newer version has already migrated. To go back anyway, set `ALLOW_DOWNGRADE=true` in the `.env` file of the Hub and start the older version. The Hub first writes a backup next to its database (`hub.db-downgrade-v<version>-<timestamp>.bak`) and then rolls back the migrations of the newer version. Remove the variable again afterwards.
+An older Hub refuses to start against a database migrated by a newer version. To roll back migrations:
 
-This only works if the newer version stored its migrations in the database. If the rollback is not possible, restore the [export](../advanced/cli#import) you created before upgrading instead.
+1. Set `ALLOW_DOWNGRADE=true` in the Hub's `.env` and start the older image.
+2. The Hub backs up the database to `hub.db-downgrade-v<version>-<timestamp>.bak` and reverses the newer migrations.
+3. Remove `ALLOW_DOWNGRADE` from `.env` once running.
+
+Downgrading requires migrations saved by the newer version. If that is unavailable, restore your pre-upgrade backup with [`hub import`](../advanced/cli#import).

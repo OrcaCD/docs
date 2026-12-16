@@ -3,49 +3,41 @@ title: Brand
 description: Brand guidelines for OrcaCD, including logo usage, color palette, typography, and more.
 ---
 
-This page collects the visual identity of OrcaCD. The logo, color palette, and typography used across
-the app, the marketing site, and this documentation. Use these assets and values when referring to
-OrcaCD in blog posts, talks, integrations, or third-party tooling.
+Visual identity assets and rules for referring to OrcaCD in blog posts, talks, integrations, and third-party tooling.
 
-## Name & tagline
+## Name & Tagline
 
-- **Name**: OrcaCD (written as one word, capital "O" and "CD")
+- **Name**: OrcaCD (one word, capital `O` and `CD`)
 - **Tagline**: Simple GitOps for Docker
-- **One-liner**: OrcaCD is a simple GitOps tool for Docker that lets you deploy applications using Git as the source of truth.
+- **One-liner**: OrcaCD is a simple GitOps tool for Docker that deploys applications using Git as the source of truth.
 
 ## Logo
 
-The OrcaCD logo is an orca mark on a rounded, colored tile. It is available as a scalable SVG and as
-pre-rendered PNGs in several fixed sizes for places that don't support SVG (favicons, app manifests, etc.).
+The OrcaCD logo is an orca mark on a rounded dark tile, available as SVG and fixed-size PNGs.
 
 <img src="/assets/logo-dark.svg" alt="OrcaCD logo" className="w-64 h-64" />
 
-### Available files
+### Available Files
 
 | Asset             | Path                           | Notes                                                                               |
 | ----------------- | ------------------------------ | ----------------------------------------------------------------------------------- |
 | Vector logo (SVG) | `/assets/logo-dark.svg`        | Preferred format, scales to any size                                                |
 | PNG raster        | `/assets/logo-dark-{size}.png` | `size` is one of `32`, `64`, `96`, `128`, `144`, `180`, `192`, `256`, `512`, `1024` |
 | Favicon           | `/assets/favicon.ico`          | Multi-resolution ICO (16×16, 32×32)                                                 |
-| Apple touch icon  | `/assets/apple-touch-icon.png` | Used for iOS home screen bookmarks                                                  |
+| Apple touch icon  | `/assets/apple-touch-icon.png` | iOS home screen bookmarks                                                           |
 
-Additional source variants exist (a borderless version and a plain black/white orca mark without the
-background tile) for cases where the default dark tile doesn't fit. Reach out to the maintainers if you
-need one of these for an official use case.
+Borderless and plain black/white source variants exist for cases where the dark tile does not fit. Contact the maintainers if you need them for an official use case.
 
-### Usage guidelines
+### Usage Guidelines
 
-- Do not recolor, recreate, or distort the logo. Use the provided files as-is.
-- Keep clear space around the logo roughly equal to the height of the orca mark itself. Don't crowd
-  it with other text or UI elements.
-- Prefer the SVG wherever possible; fall back to the closest matching PNG size only when SVG isn't supported.
-- The current logo only ships in a dark-tile variant. If you need a version for a dark background, use
-  the borderless or plain-mark source files rather than placing the default tile on a matching dark background.
+- Use the provided files as-is. Do not recolor, recreate, or distort the mark.
+- Keep clear space around the logo roughly equal to the height of the orca mark.
+- Prefer SVG whenever supported, and fall back to the closest PNG size otherwise.
+- On dark backgrounds, request the borderless or plain-mark variant instead of placing the dark tile on a matching background.
 
-## Color palette
+## Color Palette
 
-OrcaCD's primary brand color is a clear blue. Use it for recognizable brand moments such as logos,
-links, buttons, highlights, and data points that should read as OrcaCD-specific.
+OrcaCD's primary brand color is a clear blue, used for logos, links, buttons, highlights, and key data points.
 
 | Color       | Approx. hex | Usage                                           |
 | ----------- | ----------- | ----------------------------------------------- |
@@ -53,17 +45,12 @@ links, buttons, highlights, and data points that should read as OrcaCD-specific.
 | Bright blue | `#00a4e8`   | Higher-contrast brand blue for dark backgrounds |
 | Near white  | `#fafafa`   | Text or icons placed on the primary brand blue  |
 
-Keep supporting colors neutral and restrained. When creating charts or diagrams, build the palette
-around the OrcaCD blue and use neighboring blue tones only when multiple steps are needed.
+Keep supporting colors neutral. For charts or diagrams, anchor on OrcaCD blue and use neighboring blue tones for extra series.
 
 ## Typography
 
-OrcaCD uses a single typeface everywhere. **[Geist Mono Variable](https://vercel.com/font)**, a
-monospace variable font for both UI text and body copy. There is no secondary sans-serif font; the
-monospace look is a deliberate part of the brand identity.
+OrcaCD uses **[Geist Mono Variable](https://vercel.com/font)** everywhere for both UI labels and body copy. There is no secondary sans-serif font.
 
-## Shape language
+## Shape Language
 
-Rounded corners are used consistently across OrcaCD surfaces. Keep corners moderate and functional:
-avoid sharp boxes for primary brand materials, but also avoid oversized pill shapes unless they match
-an existing OrcaCD component.
+Use moderate, functional rounded corners across surfaces. Avoid sharp boxes for primary brand materials and oversized pill shapes unless matching an existing component.

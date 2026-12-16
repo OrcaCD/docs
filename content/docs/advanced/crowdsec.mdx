@@ -3,21 +3,20 @@ title: CrowdSec
 description: Detect and block attacks on your OrcaCD Hub with CrowdSec
 ---
 
-The Hub writes security events like failed logins, rejected agent connections and invalid webhook requests to its log in a fixed format. With [CrowdSec](https://www.crowdsec.net) you can turn these events into automatic bans. The same events work for other tools, such as fail2ban.
+The Hub logs structured security events (failed logins, rejected Agents, invalid webhooks) that [CrowdSec](https://www.crowdsec.net) or fail2ban can turn into automatic bans.
 
 <Callout title="Prerequisites" type="warn">
-	Set `TRUSTED_PROXIES` to the IP address of your [reverse proxy](/docs/guides/reverse-proxy).
-	Otherwise, every event shows the IP of the proxy, and CrowdSec would ban your proxy instead of the
-	attacker. Also set `LOG_JSON` to `true` and keep `LOG_LEVEL` at `info` or lower, see the
+	Set `TRUSTED_PROXIES` to your [reverse proxy](/docs/guides/reverse-proxy) IP so CrowdSec bans
+	attackers rather than your proxy. Also set `LOG_JSON=true` and `LOG_LEVEL=info` (or lower). See
 	[environment variables](/docs/configuration/env-variables).
 </Callout>
 
-## Security events
+## Security Events
 
-Every security event is a log line with `"category":"security"`. Failed or suspicious actions are logged as `warn`, successful logins and registrations as `info`.
+Security log lines carry `"category":"security"` (`warn` for failures/suspicious events, `info` for successful logins/registrations).
 
 <Accordions>
-<Accordion title="Log details">
+<Accordion title="Log format and event list">
 
 ```json
 {
@@ -35,36 +34,35 @@ Every security event is a log line with `"category":"security"`. Failed or suspi
 }
 ```
 
-Each event has the fields `event`, `client_ip`, `method` and `path`. Depending on the event, there are more fields, like `reason`, `email`, `user_id`, `provider_id` or `agent_id`. If the request is made by a signed-in user, `user_id` is always set.
+Every event includes `event`, `client_ip`, `method`, and `path`, plus optional fields (`reason`, `email`, `user_id`, `provider_id`, `agent_id`). Signed-in requests always include `user_id`.
 
-| Event                    | Level  | Description                                                                                     |
-| ------------------------ | ------ | ----------------------------------------------------------------------------------------------- |
-| `login_failed`           | `warn` | A login with email and password failed.                                                         |
-| `login_success`          | `info` | A user signed in with email and password.                                                       |
-| `oidc_login_failed`      | `warn` | A login with an [OIDC provider](/docs/guides/oidc) failed.                                      |
-| `oidc_login_success`     | `info` | A user signed in with an OIDC provider.                                                         |
-| `setup_code_failed`      | `warn` | A wrong setup code was used to create the first account.                                        |
-| `registration_failed`    | `warn` | Someone tried to register although the first account already exists.                            |
-| `registration_success`   | `info` | The first account was created.                                                                  |
-| `password_change_failed` | `warn` | A signed-in user entered the wrong current password.                                            |
-| `token_rejected`         | `warn` | A request used a forged, revoked or otherwise invalid session. Expired sessions are not logged. |
-| `access_denied`          | `warn` | A signed-in user tried to use something they have no permission for.                            |
-| `agent_auth_failed`      | `warn` | An Agent could not connect to the Hub.                                                          |
-| `webhook_auth_failed`    | `warn` | A webhook or GitHub Actions request was rejected.                                               |
+| Event                    | Level  | Description                                                                 |
+| ------------------------ | ------ | --------------------------------------------------------------------------- |
+| `login_failed`           | `warn` | Email/password login failed                                                 |
+| `login_success`          | `info` | Email/password login succeeded                                              |
+| `oidc_login_failed`      | `warn` | [OIDC](/docs/guides/oidc) login failed                                      |
+| `oidc_login_success`     | `info` | OIDC login succeeded                                                        |
+| `setup_code_failed`      | `warn` | Invalid setup code on first-admin registration                              |
+| `registration_failed`    | `warn` | Registration attempted after first admin exists                             |
+| `registration_success`   | `info` | First account created                                                       |
+| `password_change_failed` | `warn` | Wrong current password entered                                              |
+| `token_rejected`         | `warn` | Forged, revoked, or invalid session token (expired sessions are not logged) |
+| `access_denied`          | `warn` | Signed-in user lacked permission for an action                              |
+| `agent_auth_failed`      | `warn` | Agent connection rejected                                                   |
+| `webhook_auth_failed`    | `warn` | Webhook or GitHub Actions request rejected                                  |
 
 </Accordion>
 </Accordions>
 
-Rate limits and requests from IPs outside of `ALLOWED_IPS` are not logged by the Hub, as this would flood the log during an attack. The Hub answers with `429 Too Many Requests` and `403 Forbidden`, which you can detect in the log of your reverse proxy, see [rate limits and blocked requests](#rate-limits-and-blocked-requests).
+Rate-limited (`429`) and `ALLOWED_IPS`-blocked (`403`) requests are intentionally omitted from Hub logs to prevent log flooding. See [Rate Limits and Blocked Requests](#rate-limits-and-blocked-requests).
 
-## Set up CrowdSec
+## Set Up CrowdSec
 
-This guide assumes that CrowdSec and a [bouncer](https://docs.crowdsec.net/u/bouncers/intro) already run on your server, for example the Nginx, Traefik or firewall bouncer. If not, follow the [CrowdSec quickstart](https://docs.crowdsec.net/u/getting_started/intro) first.
+Assumes CrowdSec and a [bouncer](https://docs.crowdsec.net/u/bouncers/intro) (Nginx, Traefik, or firewall) are installed. Otherwise follow the [CrowdSec quickstart](https://docs.crowdsec.net/u/getting_started/intro) first.
 
 ### Read the Hub log [step]
 
-Tell CrowdSec where to find the log of the Hub. Add a file to the `acquis.d` directory of CrowdSec, usually `/etc/crowdsec/acquis.d/`.
-If you use the default `docker-compose.yml`, the Hub log is read from the container:
+Add an acquisition file under `/etc/crowdsec/acquis.d/` so CrowdSec reads the Hub container logs:
 
 ```yaml title="/etc/crowdsec/acquis.d/orcacd.yaml"
 source: docker
@@ -74,11 +72,14 @@ labels:
   type: orcacd
 ```
 
-If CrowdSec runs in a container itself, mount the Docker socket (`/var/run/docker.sock`) read-only into it.
+<Callout>
+	If CrowdSec runs in Docker itself, mount the Docker socket (`/var/run/docker.sock`) read-only into
+	the CrowdSec container.
+</Callout>
 
 ### Add the parser [step]
 
-The parser reads the JSON lines of the Hub and ignores all lines that are not security events.
+Create the parser configuration file under `/etc/crowdsec/parsers/s01-parse/` to extract JSON security fields and skip non-security log lines:
 
 ```yaml title="/etc/crowdsec/parsers/s01-parse/orcacd-logs.yaml"
 onsuccess: next_stage
@@ -104,8 +105,7 @@ statics:
 
 ### Add the scenarios [step]
 
-A scenario describes when CrowdSec reports an IP. Below you find multiple recommended scenario you can add in `/etc/crowdsec/scenarios`.
-Misconfigured Agents and Git providers cause events as well. Whitelist them or fix their configuration, otherwise you ban your own hosts.
+Place any of these scenarios in `/etc/crowdsec/scenarios/`. Whitelist or fix misconfigured Agents and Git providers so you do not ban your own hosts.
 
 <Accordions type="multiple">
 <Accordion title="Login brute force">
@@ -272,11 +272,7 @@ labels:
 </Accordion>
 </Accordions>
 
-We also recommend to block large amounts of rate limited requests by checking the logs of your reverse proxy for HTTP 429.
-
 ### Reload CrowdSec [step]
-
-Restart CrowdSec so it loads the new files:
 
 ```bash
 sudo systemctl restart crowdsec
@@ -284,10 +280,14 @@ sudo systemctl restart crowdsec
 
 ### Test the setup [step]
 
-Check that a log line is understood by the parser and matches a scenario:
+Verify parsing and scenario matching with `cscli explain`:
 
 ```bash
 cscli explain --type orcacd --log '{"level":"warn","service":"hub","category":"security","event":"login_failed","client_ip":"203.0.113.7","method":"POST","path":"/api/v1/auth/login","reason":"wrong_password","email":"admin@example.com","message":"security event"}'
 ```
 
-The output should show that the line was parsed by `custom/orcacd-logs` and that `source_ip` is `203.0.113.7`. To see real events afterward, use `cscli metrics show acquisition` and `cscli alerts list`.
+Confirm `custom/orcacd-logs` parsed the line with `source_ip=203.0.113.7`. Monitor live activity with `cscli metrics show acquisition` and `cscli alerts list`.
+
+## Rate Limits and Blocked Requests
+
+Monitor HTTP `429` and `403` responses in your reverse proxy logs to catch repeated rate-limit hits or `ALLOWED_IPS` rejections.

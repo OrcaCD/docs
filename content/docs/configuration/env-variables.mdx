@@ -3,57 +3,55 @@ title: Environment Variables
 description: Complete reference for all OrcaCD configuration options
 ---
 
-With the default `docker-compose.yml`, the Hub reads its variables from `.env` and the Agent from `agent.env`.
+With the default `docker-compose.yml`, the Hub reads `.env` and the Agent reads `agent.env`.
 
-Each variable is tagged with a **Type**:
+- <Badge variant="red">Required</Badge> - must be set for OrcaCD to work.
+- <Badge variant="amber">Recommended</Badge> - optional, but recommended for production.
+- <Badge variant="purple">Security</Badge> - optional hardening settings.
+- <Badge variant="gray">Optional</Badge> - safe to keep at the default.
 
-- <Badge variant="red">Required</Badge> - OrcaCD will not function correctly without this being set.
-- <Badge variant="amber">Recommended</Badge> - optional, but recommended to change
-- <Badge variant="purple">Security</Badge> - optional, but recommended to harden your deployment.
-- <Badge variant="gray">Optional</Badge> - safe to leave at the default value.
-
-Boolean variables accept `true`, `1`, `yes`, `on`, `t` and `y` (case-insensitive). Any other value counts as `false`.
+Boolean variables accept `true`, `1`, `yes`, `on`, `t`, and `y` (case-insensitive). All other values evaluate to `false`.
 
 ## General
 
-These environment variables can be used in both the agent and the hub.
+Applies to both the Hub and the Agent:
 
-| Variable    | Default Value | Type                                   | Description                                                                                          |
-| ----------- | ------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `LOG_LEVEL` | `info`        | <Badge variant="gray">Optional</Badge> | Log level: `trace`, `debug`, `info`, `warn`, `error` or `fatal`. The setup code is logged as `warn`. |
-| `LOG_JSON`  | `false`       | <Badge variant="gray">Optional</Badge> | Log in JSON format.                                                                                  |
+| Variable    | Default | Priority                               | Description                                                                                           |
+| ----------- | ------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `LOG_LEVEL` | `info`  | <Badge variant="gray">Optional</Badge> | Log level: `trace`, `debug`, `info`, `warn`, `error`, or `fatal`. The setup code is logged as `warn`. |
+| `LOG_JSON`  | `false` | <Badge variant="gray">Optional</Badge> | Emit logs in JSON format.                                                                             |
 
 ## Hub
 
-| Variable                   | Default Value | Type                                       | Description                                                                                                                                                                                 |
-| -------------------------- | ------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_URL`                  | `-`           | <Badge variant="red">Required</Badge>      | Public URL of the Hub, e.g. `https://orcacd.example.com`, without a path. Must match the URL in the browser. Login requires HTTPS, except on `localhost`.                                   |
-| `APP_SECRET`               | `-`           | <Badge variant="red">Required</Badge>      | Secret for authentication and database encryption, at least 32 characters. Generate one with `openssl rand -base64 42`. See [`hub key rotate`](/docs/advanced/cli#key-rotate) to change it. |
-| `TRUSTED_PROXIES`          | `-`           | <Badge variant="amber">Recommended</Badge> | Comma separated IPs or CIDR ranges of your reverse proxies.                                                                                                                                 |
-| `DISABLE_LOCAL_AUTH`       | `false`       | <Badge variant="purple">Security</Badge>   | Disable sign-in with passkeys and passkey enrollment, e.g. when everyone uses [OIDC](/docs/guides/oidc). The first admin can still be created with the setup code.                          |
-| `ALLOWED_IPS`              | `-`           | <Badge variant="purple">Security</Badge>   | Comma separated IPs or CIDR ranges that can access the Hub. Webhooks, GitHub Actions, the health check and Agent connections are always allowed.                                            |
-| `DISABLE_COMPOSE_SETTINGS` | `false`       | <Badge variant="purple">Security</Badge>   | Ignore [`x-orcacd`](/docs/advanced/architecture/compose-extension) in the Compose files of all applications, so their settings can only be changed in the UI or the API.                    |
-| `HOST`                     | `-`           | <Badge variant="gray">Optional</Badge>     | Address the Hub listens on. Defaults to all interfaces.                                                                                                                                     |
-| `PORT`                     | `8080`        | <Badge variant="gray">Optional</Badge>     | Port the Hub listens on.                                                                                                                                                                    |
-| `DISABLE_UI`               | `false`       | <Badge variant="gray">Optional</Badge>     | Don't serve the web UI, e.g. for API-only use.                                                                                                                                              |
-| `DISABLE_MCP`              | `false`       | <Badge variant="gray">Optional</Badge>     | Turn off the [MCP server](/docs/guides/ai) for AI agents. The endpoint then returns `404`.                                                                                                  |
-| `ALLOWED_INTERNAL_IPS`     | `-`           | <Badge variant="gray">Optional</Badge>     | Comma separated private IPs or CIDR ranges the Hub may connect to, e.g. a self-hosted Git server or OIDC provider.                                                                          |
-| `DEMO`                     | `false`       | <Badge variant="gray">Optional</Badge>     | Demo mode: seeds demo data, adds a one-click demo login and makes everything read-only.                                                                                                     |
-| `ALLOW_DOWNGRADE`          | `false`       | <Badge variant="gray">Optional</Badge>     | Roll back database migrations of a newer OrcaCD version on start. See [Downgrading](/docs/setup/upgrading#downgrading).                                                                     |
+| Variable                   | Default | Priority                                   | Description                                                                                                                                                          |
+| -------------------------- | ------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`                  | `-`     | <Badge variant="red">Required</Badge>      | Public Hub URL (e.g., `https://orcacd.example.com`) without a path. Must match the browser URL, and login requires HTTPS except on `localhost`.                      |
+| `APP_SECRET`               | `-`     | <Badge variant="red">Required</Badge>      | Secret for auth and database encryption (at least 32 chars). Generate with `openssl rand -base64 42`. Rotate with [`hub key rotate`](/docs/advanced/cli#key-rotate). |
+| `TRUSTED_PROXIES`          | `-`     | <Badge variant="amber">Recommended</Badge> | Comma-separated IPs or CIDR ranges of your reverse proxies.                                                                                                          |
+| `DISABLE_LOCAL_AUTH`       | `false` | <Badge variant="purple">Security</Badge>   | Disable passkey login and enrollment (for example, when using [OIDC](/docs/guides/oidc) exclusively). The first admin can still use the setup code.                  |
+| `ALLOWED_IPS`              | `-`     | <Badge variant="purple">Security</Badge>   | Comma-separated IPs or CIDR ranges allowed to access the Hub. Webhooks, GitHub Actions, health checks, and Agent connections remain allowed.                         |
+| `DISABLE_COMPOSE_SETTINGS` | `false` | <Badge variant="purple">Security</Badge>   | Ignore [`x-orcacd`](/docs/advanced/architecture/compose-extension) in Compose files so settings can only be changed in the UI or API.                                |
+| `HOST`                     | `-`     | <Badge variant="gray">Optional</Badge>     | Bind address for the Hub. Defaults to all interfaces.                                                                                                                |
+| `PORT`                     | `8080`  | <Badge variant="gray">Optional</Badge>     | Port the Hub listens on.                                                                                                                                             |
+| `DISABLE_UI`               | `false` | <Badge variant="gray">Optional</Badge>     | Serve the API only without the web UI.                                                                                                                               |
+| `DISABLE_MCP`              | `false` | <Badge variant="gray">Optional</Badge>     | Disable the [MCP server](/docs/guides/ai) for AI agents (endpoint returns `404`).                                                                                    |
+| `ALLOWED_INTERNAL_IPS`     | `-`     | <Badge variant="gray">Optional</Badge>     | Comma-separated private IPs or CIDR ranges the Hub may connect to (e.g., self-hosted Git or OIDC providers).                                                         |
+| `DEMO`                     | `false` | <Badge variant="gray">Optional</Badge>     | Enable read-only demo mode with seeded data and one-click login.                                                                                                     |
+| `ALLOW_DOWNGRADE`          | `false` | <Badge variant="gray">Optional</Badge>     | Roll back migrations from a newer OrcaCD version on start. See [Downgrading](/docs/setup/upgrading#downgrading).                                                     |
 
 ## Agent
 
 <Callout type="warn">
-	Deployed Compose files can read the Agent's environment. Never give the Agent the `.env` file of
-	the Hub.
+	Deployed Compose files can read the Agent's environment. Never share the Hub's `.env` file with
+	the Agent.
 </Callout>
 
-| Variable                              | Default Value  | Type                                     | Description                                                                                                                                           |
-| ------------------------------------- | -------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HUB_URL`                             | `-`            | <Badge variant="red">Required</Badge>    | URL of the Hub, usually the same as `APP_URL`.                                                                                                        |
-| `AUTH_TOKEN`                          | `-`            | <Badge variant="red">Required</Badge>    | Token of the Agent, created when you add the Agent in the Hub.                                                                                        |
-| `RESTRICT_VOLUMES_TO_DEPLOYMENTS_DIR` | `false`        | <Badge variant="purple">Security</Badge> | Only allow host paths inside the deployment directory of the application. See [deployment policy](/docs/advanced/security#compose-deployment-policy). |
-| `ALLOWED_PRIVILEGED_APPS`             | `-`            | <Badge variant="gray">Optional</Badge>   | Comma separated application IDs that skip the [deployment policy](/docs/advanced/security#compose-deployment-policy) entirely.                        |
-| `CA_CERT_FILE`                        | `-`            | <Badge variant="gray">Optional</Badge>   | Path to a PEM CA certificate inside the Agent container, for Hubs with a self-signed or private CA certificate.                                       |
-| `HEALTHCHECK_PORT`                    | `8090`         | <Badge variant="gray">Optional</Badge>   | Port of the internal health check endpoint on `127.0.0.1`.                                                                                            |
-| `DEPLOYMENTS_DIR`                     | `/deployments` | <Badge variant="gray">Optional</Badge>   | Directory inside the Agent container where deployments are stored. Must be mounted from the host.                                                     |
+| Variable                              | Default        | Priority                                 | Description                                                                                                                                        |
+| ------------------------------------- | -------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HUB_URL`                             | `-`            | <Badge variant="red">Required</Badge>    | Hub URL, usually the same as `APP_URL`.                                                                                                            |
+| `AUTH_TOKEN`                          | `-`            | <Badge variant="red">Required</Badge>    | Agent token generated when adding the Agent in the Hub.                                                                                            |
+| `RESTRICT_VOLUMES_TO_DEPLOYMENTS_DIR` | `false`        | <Badge variant="purple">Security</Badge> | Restrict mounted host paths to the application's deployment directory. See [deployment policy](/docs/advanced/security#compose-deployment-policy). |
+| `ALLOWED_PRIVILEGED_APPS`             | `-`            | <Badge variant="gray">Optional</Badge>   | Comma-separated application IDs that bypass the [deployment policy](/docs/advanced/security#compose-deployment-policy) entirely.                   |
+| `CA_CERT_FILE`                        | `-`            | <Badge variant="gray">Optional</Badge>   | Path to a PEM CA certificate inside the Agent container for self-signed or private CA Hubs.                                                        |
+| `HEALTHCHECK_PORT`                    | `8090`         | <Badge variant="gray">Optional</Badge>   | Port for the internal health check endpoint on `127.0.0.1`.                                                                                        |
+| `DEPLOYMENTS_DIR`                     | `/deployments` | <Badge variant="gray">Optional</Badge>   | Directory inside the Agent container storing deployments (must be host-mounted).                                                                   |

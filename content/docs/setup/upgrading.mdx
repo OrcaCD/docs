@@ -3,7 +3,11 @@ title: Upgrading
 description: Keep your OrcaCD installation up to date
 ---
 
+## Update the Hub
+
 Check the [changelog](https://github.com/OrcaCD/orca-cd/blob/main/CHANGELOG.md) for breaking changes before upgrading.
+
+<Callout>It's recommended to always upgrade the Hub and all Agents to the same version.</Callout>
 
 <Steps>
 <Step>
@@ -32,10 +36,18 @@ docker compose pull && docker compose up -d
 </Step>
 </Steps>
 
-<Callout>
-	Always upgrade the Hub and all Agents to the same version. Protocol changes can prevent mismatched
-	Hub and Agent versions from connecting.
-</Callout>
+## Updating Agents
+
+1. Upgrade the Hub as written above
+2. Open **Agents** in the OrcaCD UI and click on **Update available**
+
+If the update fails, the previous Agent is restored.
+
+Unsupported setups, or Agents with [`DISABLE_SELF_UPDATE`](/docs/configuration/env-variables#agent) set, have to be updated by hand by pulling the new container image:
+
+```bash
+docker compose pull && docker compose up -d
+```
 
 ## Downgrading
 

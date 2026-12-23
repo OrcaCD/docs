@@ -51,7 +51,7 @@ You can combine notifications: use one notification with the "All" switches for 
 
 ## Message Templates
 
-By default, a notification sends a short text such as `Error: deployment failed for my-app`. Under **Message templates** in the events step or in the edit dialog, you can replace this text with your own, for example to mention a role or add a link. Each resource type has its own template. The tabs at the top of the dialog select which one you edit. Templates are optional: a resource type without a template keeps the default text.
+By default, a notification sends a short text such as `Error: deployment failed for my-app`. Expand **Message templates** in the events step or in the edit dialog to replace this text with your own, for example to mention a role or add a link. Each resource type has its own template. The tabs at the top of the dialog select which one you edit. Templates are optional: a resource type without a template keeps the default text.
 
 Templates use Go's [`text/template`](https://pkg.go.dev/text/template) syntax. Placeholders are written as `{{.Name}}`:
 
@@ -68,15 +68,31 @@ Templates use Go's [`text/template`](https://pkg.go.dev/text/template) syntax. P
 
 Besides placeholders, templates support `if`, `else`, `else if` and `with`, comparisons with `eq` and `ne`, and `and`, `or` and `not`. Other functions, variables and loops are rejected. A template can be up to 2,000 characters long.
 
+### Examples
+
+```go title="Add a link to the resource"
+{{.Message}} – {{.URL}}
+```
+
 ```go title="Only mention the team on failures"
 {{.Message}}{{if .Error}} <@&123456789012345678>{{end}}
+```
+
+```go title="Show failures and successes differently"
+{{if .Error}}🔴 {{.Application}}: {{.Error}}{{else}}🟢 {{.Message}}{{end}}
 ```
 
 ```go title="Custom text for single events"
 {{if eq .Event "application.deployment.succeeded"}}✅ {{.Application}} is live at {{.Commit}}{{end}}
 ```
 
-A template that writes nothing for an event, like the second example for every event except successful deployments, falls back to the default text for that event. This way you can customize only the events you care about.
+A template that writes nothing for an event, like the last example for every event except successful deployments, falls back to the default text for that event. This way you can customize only the events you care about.
+
+To use different texts for different applications, create a separate notification for each group of applications and select only those applications in its scope. For a few exceptions, you can also branch on the name in one template. This branch stops matching if the application is renamed:
+
+```go title="Mention a different role per application"
+{{if eq .Application "shop-api"}}<@&BACKEND_ROLE_ID> {{else if eq .Application "shop-web"}}<@&FRONTEND_ROLE_ID> {{end}}{{.Message}}
+```
 
 ### Testing and validation
 

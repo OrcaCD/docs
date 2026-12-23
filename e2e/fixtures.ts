@@ -30,7 +30,10 @@ export async function getSitemapPaths(request: APIRequestContext): Promise<strin
 
 // Pages are prerendered, so controls only work once React has hydrated them.
 export async function waitForHydration(page: Page) {
-	await page.waitForFunction(() =>
-		Object.keys(document.body).some((key) => key.startsWith("__reactFiber")),
-	);
+	await page.waitForFunction(() => {
+		const isHydrated = (element: Element | null) =>
+			element !== null && Object.keys(element).some((key) => key.startsWith("__reactFiber"));
+		const article = document.querySelector("article");
+		return isHydrated(document.body) && (!article || isHydrated(article));
+	});
 }

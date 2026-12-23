@@ -3,51 +3,86 @@ title: Overview
 description: An overview of the architecture of OrcaCD.
 ---
 
-## Agent-Hub Architecture
+OrcaCD uses a Hub-Agent architecture to deploy Docker Compose applications from Git.
 
-OrcaCD follows a Hub-Agent architecture, where the Hub is the central control plane that manages the state of the system and the Agents are responsible for executing deployments and reporting back to the Hub.
-This architecture allows for a scalable and flexible deployment system that can be easily extended with new features and integrations.
+```text
+Git / Registry ──▶ Hub (REST API, SQLite) ──SSE──▶ Web UI
+                          ▲
+     WebSocket + Protobuf │ (AEGIS-256 encrypted)
+                          ▼
+               Agents (Docker Compose)
+```
+
+## Hub-Agent Architecture
+
+One **Hub** manages any number of **Agents** across your servers.
 
 ### Hub
 
-The Hub is the central component of OrcaCD that manages the state of the system, processes deployment instructions, and provides an API for the Agents and other clients to interact with the system.
-Additionally, the Hub serves the web UI and provides a REST API for external integrations.
+The Hub is the central control plane.
+
+- Manages desired state and dispatches deployments
+- Serves the web UI and REST API
+- Persists configuration and history in SQLite
 
 ### Agent
 
-The Agent is responsible for executing deployments and reporting back to the Hub.
-It runs on the target environment where the applications are deployed and communicates with the Hub to receive deployment instructions and send status updates.
-The Agent watches the Docker events of the deployed containers and continuously reports the health of the applications to the Hub. It also reports its own version, the Docker version and whether it can reach the Docker daemon.
-See [Agents](/docs/advanced/architecture/agents) for details.
+Each Agent runs on a target host and manages its Docker containers. See [Agents](/docs/advanced/architecture/agents) for setup details.
+
+- Executes Docker Compose deployments from the Hub
+- Watches Docker events and reports container health in real time
+- Reports its own version, the Docker version, and Docker daemon reachability
 
 ### Communication
 
-The communication between the Hub and the Agents is using protocol buffers (protobuf) for efficient serialization and websockets for bidirectional communication.
-This allows for a responsive and efficient communication channel between the Hub and the Agents, enabling real-time updates and interactions.
-To make the communication secure, OrcaCD uses AEGIS-256 encryption and a post-quantum key exchange to encrypt the data. This also prevents messages from being read behind a proxy which does TLS termination or uses old / weak TLS configuration.
+The Hub and Agents communicate over bidirectional WebSockets serialized with Protocol Buffers (protobuf).
+
+Traffic is encrypted at the application layer with **AEGIS-256** and a post-quantum key exchange, keeping messages private even behind a proxy that terminates TLS.
 
 ## GitOps Model
 
-GitOps is a set of practices that uses Git as the single source of truth for declarative infrastructure and applications.
-OrcaCD follows the GitOps model, where the desired state of the system is defined in Git and the Hub continuously reconciles the actual state with the desired state.
+Git is the single source of truth. Define your Compose files in a repository, and the Hub reconciles your servers to match.
 
 ### Git Syncing
 
-OrcaCD supports multiple ways to keep the Hub in sync with the desired state defined in Git: polling, webhooks from the Git provider, manual syncs from the UI or API, and [GitHub Actions](/docs/guides/github-actions).
-This allows for a seamless integration with existing Git workflows and tools. See [Repositories](/docs/advanced/architecture/repositories#sync-strategies) for details.
+Keep the Hub in sync with your repositories using any combination of:
 
-## Server-Sent-Events (SSE)
+- **Polling** on a configurable interval
+- **Webhooks** from your Git provider
+- **Manual syncs** from the UI or REST API
+- **[GitHub Actions](/docs/guides/github-actions)** triggers
 
-In order to provide real-time updates to the UI, OrcaCD uses Server-Sent-Events (SSE) to stream events from the Hub to the web UI.
-The events do not contain any state. Instead, the Hub sends an `update` event with a list of API URLs whose data has changed (e.g. `/api/v1/applications`), and the UI refetches the data it currently displays for these URLs.
-Several changed resources can be combined into a single event.
-This keeps the UI up to date with deployments, agents, and other system components in real-time without the need for polling.
+See [Repositories](/docs/advanced/architecture/repositories#sync-strategies) for details.
+
+## Server-Sent Events (SSE)
+
+The Hub streams real-time updates to the web UI over SSE without sending full state payloads.
+
+Each `update` event lists changed API URLs (such as `/api/v1/applications`), and the UI refetches only what is currently on screen. Multiple changes can be combined into one event.
 
 ## Persistence
 
-For persistence, OrcaCD uses a sqlite database to store the state of the system.
-The database is being accessed through the Hub, which provides an API for the Agents and other clients to interact with the database.
+The Hub stores all state in a local SQLite database. All sensitive strings are encrypted at rest.
 
-### Encryption
+## Explore the Architecture
 
-To ensure the security of sensitive data, all sensitive string data in the database is encrypted.
+<Cards>
+	<Card title="Agents" href="/docs/advanced/architecture/agents">
+		Register, deploy, and manage host agents.
+	</Card>
+	<Card title="Applications" href="/docs/advanced/architecture/applications">
+		Deployments, health tracking, image updates, and settings.
+	</Card>
+	<Card title="Repositories" href="/docs/advanced/architecture/repositories">
+		Git providers, sync strategies, and signed commits.
+	</Card>
+	<Card title="Rollbacks" href="/docs/advanced/architecture/rollbacks">
+		Automatic and manual rollbacks to previous images.
+	</Card>
+	<Card title="Environment Files" href="/docs/advanced/architecture/environment">
+		Manage Compose environment variables per application.
+	</Card>
+	<Card title="Compose Extension" href="/docs/advanced/architecture/compose-extension">
+		Configure OrcaCD settings directly in Git with `x-orcacd`.
+	</Card>
+</Cards>

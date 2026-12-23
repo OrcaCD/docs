@@ -25,7 +25,11 @@ import { AccountRecoveryTerminal } from "@/components/account-recovery-terminal"
 import { Badge } from "@/components/badge";
 import { Checklist, ChecklistItem } from "@/components/checklist";
 import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
+import { File, Files, Folder } from "fumadocs-ui/components/files";
 import { ImageZoom } from "fumadocs-ui/components/image-zoom";
+import { Step, Steps } from "fumadocs-ui/components/steps";
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import { TypeTable } from "fumadocs-ui/components/type-table";
 import { BookOpen, Braces } from "lucide-react";
 
 const docsTabs = [
@@ -158,9 +162,17 @@ function DocsContent({
 						Badge,
 						Checklist,
 						ChecklistItem,
+						File,
+						Files,
+						Folder,
 						OpenAPIPage: (props: Parameters<typeof OpenAPIPage>[0]) => (
 							<OpenAPIPage {...props} preloaded={{ docs: openapiDocs }} />
 						),
+						Step,
+						Steps,
+						Tab,
+						Tabs,
+						TypeTable,
 						img: (props) => <ImageZoom {...(props as any)} />,
 					}}
 				/>

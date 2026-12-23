@@ -3,12 +3,21 @@ title: Account Recovery
 description: Steps to recover your account if you have lost access
 ---
 
-If a user has lost their passkeys, reset them. This removes all passkeys of the user, signs them out on all devices and creates a single-use enrollment code. The user clicks **Set up a passkey** on the login page and enters the code within 24 hours to create a new passkey.
+Resetting a user's passkeys removes all existing passkeys, signs them out everywhere, and generates a single-use enrollment code valid for 24 hours.
 
-There are two ways to reset the passkeys of a user:
+The user clicks **Set up a passkey** on the login page and enters the code to register a new passkey.
 
-1. **UI**: An admin opens **Admin → User Management**, clicks on the three dots next to the user, selects **Edit** and then **Reset passkeys**.
-2. **Terminal**: If no admin can log in anymore, run `hub reset-passkeys` with the email address or ID of the user:
+## Reset Passkeys
+
+<Tabs items={["Admin UI", "Hub CLI (Locked Out)"]}>
+<Tab value="Admin UI">
+
+Open **Admin → User Management**, click the menu (`...`) next to the user, choose **Edit**, and click **Reset passkeys**.
+
+</Tab>
+<Tab value="Hub CLI (Locked Out)">
+
+If no admin can log in, reset passkeys from the server using the user's email or ID:
 
 ```bash
 docker compose exec hub /app/hub reset-passkeys --email <email>
@@ -16,10 +25,14 @@ docker compose exec hub /app/hub reset-passkeys --email <email>
 
 <AccountRecoveryTerminal />
 
+</Tab>
+</Tabs>
+
 <Callout type="warn">
-	Only users with a local account have passkeys. Users that only log in via SSO have to recover
-	their account at the identity provider. If `DISABLE_LOCAL_AUTH=true` is set, enrollment codes
-	can't be used until the variable is removed.
+	Passkey reset only applies to local accounts. SSO-only users must recover through their identity
+	provider. If `DISABLE_LOCAL_AUTH=true` is set, remove it first so enrollment codes work.
 </Callout>
 
-If no user exists yet and you lost the setup code for the first admin account, restart the Hub. A new setup code is printed to the logs on every start (`docker compose logs hub`).
+## Lost First-Run Setup Code
+
+If no user exists yet, restart the Hub container. It prints a fresh setup code to `docker compose logs hub` on every start.

@@ -3,13 +3,27 @@ title: Additional Deployment Files
 description: Deploy configuration files from Git alongside your Docker Compose file
 ---
 
-Use **Additional files** to deploy files from your Git repository alongside your Compose file. For example, if your Compose file is at `apps/web/compose.yaml`, selecting `apps/web/config/nginx.conf` puts it at `./config/nginx.conf` relative to the deployed Compose file.
+Use **Additional files** to deploy config files from Git next to your Compose file.
 
-## Mount an Nginx configuration file
+For example, with `apps/web/compose.yaml`, selecting `apps/web/config/nginx.conf` places it at `./config/nginx.conf` relative to the deployed Compose file:
 
-Commit this Compose file as `apps/web/compose.yaml`:
+<Files>
+	<Folder name="apps/web" defaultOpen>
+		<File name="compose.yaml" />
+		<Folder name="config" defaultOpen>
+			<File name="nginx.conf" />
+		</Folder>
+	</Folder>
+</Files>
 
-```yaml
+## Mount an Nginx Configuration File
+
+<Steps>
+<Step>
+
+### Commit your Compose and config files
+
+```yaml title="apps/web/compose.yaml"
 services:
   web:
     image: nginx:alpine
@@ -17,9 +31,7 @@ services:
       - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
 ```
 
-Commit the configuration as `apps/web/config/nginx.conf`:
-
-```nginx
+```nginx title="apps/web/config/nginx.conf"
 events {}
 
 http {
@@ -32,20 +44,32 @@ http {
 }
 ```
 
-1. In **Applications → New Application**, choose your repository, branch and Compose file.
-2. Under **Additional files**, open **Browse files**. Navigate into `config` or search for `nginx.conf`, then select it. The selected path appears as `./config/nginx.conf`.
-3. Finish creating the application. OrcaCD copies the selected file before starting Docker Compose.
+</Step>
+<Step>
 
-For an existing application, change the selection in **Settings → General**. Save and click **Deploy** to apply your changes right away.
+### Select the additional file
 
-## Sync and rollback
+1. Open **Applications → New Application** and pick your repository, branch, and Compose file.
+2. Under **Additional files**, click **Browse files**, select `config/nginx.conf` (shown as `./config/nginx.conf`), and create the application.
 
-The Hub fetches the Compose file and all selected files from the same commit. Changing only a selected file triggers a deployment when the repository syncs. If a selected file is missing or can't be fetched, the sync reports the path and leaves the running deployment in place.
+OrcaCD copies all selected files before running Docker Compose.
 
-When you deselect a file, OrcaCD removes its managed copy on the next successful deployment. Update any Compose references to that file as well. A [rollback](/docs/advanced/architecture/rollbacks) restores the selected files and their contents from the target deployment.
+</Step>
+</Steps>
 
-## Limits and file ownership
+For existing applications, update the selection under **Settings → General**, save, and click **Deploy**.
 
-- An application can select up to 64 files totaling 8 MiB. Select individual files from the directory containing the Compose file or its subdirectories.
-- OrcaCD reserves the deployed Compose file, its generated override and the root `.env` file. The Agent rejects a selection that would overwrite an existing unmanaged file at the destination.
-- Use an Agent version that supports additional deployment files when deploying or removing them.
+## Sync and Rollback
+
+- **Atomic fetch**: the Hub fetches the Compose file and all selected files from the same commit.
+- **Change triggers**: editing only a selected additional file still triggers a deployment on sync.
+- **Missing files**: if a selected file cannot be fetched, the sync reports the path and keeps the running deployment intact.
+- **Removal**: deselecting a file removes its managed copy on the next successful deploy. Update any Compose references too.
+- **Rollbacks**: a [rollback](/docs/advanced/architecture/rollbacks) restores the selected files and their contents from the target deployment.
+
+## Limits and File Ownership
+
+- Up to **64 files** totaling **8 MiB** per application, selected individually from the Compose file's directory or its subdirectories.
+- The deployed Compose file, its generated override, and the root `.env` file are reserved.
+- The Agent rejects selections that would overwrite an existing unmanaged file on disk.
+- Requires an Agent version with additional deployment file support.

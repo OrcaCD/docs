@@ -8,29 +8,29 @@ description: Welcome to OrcaCD - Simple GitOps for Docker
 	breaking changes at any time.
 </Callout>
 
-OrcaCD is a simple GitOps tool for Docker that allows you to deploy your applications using Git as the source of truth.
-With OrcaCD, you can easily manage your Docker containers and keep them in sync with your Git repository.
+OrcaCD is a lightweight GitOps tool for Docker Compose. Commit your Compose files to Git, and OrcaCD keeps your servers in sync.
 
 ## Why OrcaCD?
 
-Tools like [ArgoCD](https://argo-cd.readthedocs.io/en/stable/) brought GitOps to Kubernetes, but not every deployment needs a cluster. Many teams run Docker Compose on one or a few VPS instances and don't want the operational overhead of Kubernetes just to get automated, Git-driven deployments. OrcaCD fills that gap with a lightweight GitOps tool built specifically for Docker Compose.
+Tools like [ArgoCD](https://argo-cd.readthedocs.io/en/stable/) brought GitOps to Kubernetes, but not every stack needs a cluster.
+
+If you run Docker Compose on one or more VPS hosts, OrcaCD gives you automated, Git-driven deployments without Kubernetes overhead.
 
 ## Features
 
-- **Push to deploy** - commit to your Git repository and OrcaCD takes care of the rest. No manual SSH sessions, no forgotten deployment steps.
-- **One dashboard, every server** - manage deployments across all your servers and environments from a single place, whether that's one VPS or a dozen.
-- **Works with what you already have** - built directly on Docker Compose, so there's nothing new to learn and nothing to migrate.
-- **Always up to date** - new image versions are picked up and rolled out automatically, no manual redeploys required.
-- **No secrets in your CI pipeline** - connect GitHub Actions securely without storing long-lived credentials.
-- **Stay in the loop** - get notified the moment a deployment succeeds or fails, wherever your team already talks.
-- **Secure by default** - encrypted communication and data at rest, single sign-on, and IP allowlisting keep your deployments locked down.
+- **Push to deploy**: commit to Git and OrcaCD deploys automatically. No manual SSH sessions or missed steps.
+- **One dashboard, every server**: manage deployments across all your hosts from a single UI.
+- **Native Docker Compose**: works directly with your existing Compose files, with nothing new to migrate.
+- **Automatic image updates**: detect and roll out new container images via polling or webhooks.
+- **Secretless CI deploys**: trigger deployments from GitHub Actions without storing long-lived credentials.
+- **Instant notifications**: get alerted on deployment successes, failures, and agent outages.
+- **Secure by default**: encrypted database fields and Hub-Agent traffic, OIDC SSO, and IP allowlisting.
 
 ## Origin Story
 
-OrcaCD **initially** started as a course project for the master's degree in computer science at the [Westphalian University of Applied Sciences](https://www.w-hs.de/).
-Having already gathered professional work experience as software engineers, we approached the course like a real-world project, going through the typical phases of a software project: system design, implementation, testing, and documentation. Even though it began for educational purposes, we decided to make it open source and continue development after the course ended, since we believe OrcaCD can be a useful tool for many developers.
+OrcaCD began as a computer science master's project at the [Westphalian University of Applied Sciences](https://www.w-hs.de/), built with a full design, testing, and documentation process.
 
-The structure, architecture and concepts of OrcaCD can be found in the [architecture documentation](/docs/advanced/architecture/overview).
+After the course ended, we open-sourced it and continued active development. See the [architecture overview](/docs/advanced/architecture/overview) for how the system is put together.
 
 ## Screenshots
 
@@ -40,15 +40,16 @@ The structure, architecture and concepts of OrcaCD can be found in the [architec
 
 ![Repositories Page](/assets/docs/repositories-page.png?url)
 
+## Next Steps
+
 <Cards>
 	<Card href="/docs/setup/installation" title="Installation">
-		Quickstart installation
+		Get Hub and Agent running with Docker Compose.
 	</Card>
-	<Card href="/docs/configuration/env-variables" title="Environment variables">
-		Learn more about the configuration options.
+	<Card href="/docs/configuration/env-variables" title="Environment Variables">
+		Configure Hub and Agent options.
+	</Card>
+	<Card href="/docs/advanced/architecture/overview" title="Architecture Overview">
+		Understand how the Hub, Agents, and GitOps sync work.
 	</Card>
 </Cards>
-
-## Useful Links
-
-- [Installation](/docs/setup/installation)

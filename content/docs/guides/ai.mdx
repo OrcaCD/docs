@@ -5,10 +5,10 @@ description: Connect AI coding agents like Claude Code and Codex to OrcaCD with 
 
 Connect AI coding agents to OrcaCD through the Hub's built-in MCP server and the [OrcaCD/skills](https://github.com/OrcaCD/skills) plugin.
 
-- **MCP server**: lets agents inspect applications, agents, warnings, and deploy errors, and deploy after showing a diff preview.
+- **MCP server**: lets agents find out why a deployment failed or an application is unhealthy, deploy after showing a diff preview, and change settings if you allow it.
 - **Skills**: guide agents in writing policy-compliant Compose files, fixing failed deploys, and setting up or migrating to OrcaCD.
 
-<Callout>The MCP server is available since OrcaCD v0.6.0.</Callout>
+<Callout>The MCP server is available since OrcaCD v0.7.0.</Callout>
 
 ## Installing the Plugin
 
@@ -70,39 +70,110 @@ Add `https://orcacd.example.com/api/v1/mcp` as a remote HTTP MCP server.
 
 On first connection, OrcaCD opens in your browser so you can approve the client and its scopes:
 
-| Scope                | Allows the agent to                                                    |
-| -------------------- | ---------------------------------------------------------------------- |
-| `application:read`   | List applications and read Compose files, status, warnings, and errors |
-| `agent:read`         | List Agents and their status                                           |
-| `application:deploy` | Preview diffs and deploy applications                                  |
+| Scope                     | Allows the agent to                                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `application:read`        | List applications and read Compose files, status, errors, containers, and environment variables (without secret values) |
+| `application:inspect`     | Read container logs and `docker inspect` output                                                                         |
+| `application:deploy`      | Preview and deploy applications, and start, restart, or stop services                                                   |
+| `application:update`      | Change environment variables (also needs `application:deploy`)                                                          |
+| `application:rollback`    | Roll back applications and resume auto-sync                                                                             |
+| `application:pull_images` | Pull newer images                                                                                                       |
+| `agent:read`              | List Agents and their status                                                                                            |
+| `agent:inspect`           | Read Agent logs                                                                                                         |
+| `repository:read`         | List repositories, their branches, and files                                                                            |
+| `repository:sync`         | Fetch new commits (also needs `application:deploy`)                                                                     |
+| `notification:read`       | List notifications and their message templates                                                                          |
+| `notification:update`     | Preview, test, and save message templates                                                                               |
+
+<Callout type="warn">
+	All scopes you can grant are preselected. The `read` and `inspect` scopes are enough to find
+	problems. Clear the others if the agent should not change anything.
+</Callout>
 
 - Agents are capped by your own role, which must allow creating API tokens.
 - Issued tokens only work on the MCP endpoint, appear with an **App** badge under **Settings → API Tokens**, auto-renew on use, and expire after 30 days of inactivity.
 
 ## Tools
 
-| Tool                 | Scope                | Description                                                                         |
-| -------------------- | -------------------- | ----------------------------------------------------------------------------------- |
-| `list_applications`  | `application:read`   | Lists applications with sync/health status, Agent, and last sync error              |
-| `get_application`    | `application:read`   | Returns an application's Compose file, warnings, last sync error, and recent events |
-| `list_agents`        | `agent:read`         | Lists Agents with status and versions                                               |
-| `preview_deploy`     | `application:deploy` | Shows the Compose diff and warnings before deploying                                |
-| `deploy_application` | `application:deploy` | Triggers a deploy using the `previewId` returned by `preview_deploy`                |
+### Read-Only Tools
+
+| Tool                       | Scope                 | Description                                                                      |
+| -------------------------- | --------------------- | -------------------------------------------------------------------------------- |
+| `list_applications`        | `application:read`    | Lists applications with sync and health status, Agent, and last sync error       |
+| `get_application`          | `application:read`    | Returns the Compose file, warnings, settings, last sync error, and recent events |
+| `list_application_events`  | `application:read`    | Lists older deployments, syncs, image updates, and rollbacks                     |
+| `get_application_health`   | `application:read`    | Shows when the health changed                                                    |
+| `list_deployments`         | `application:read`    | Lists recorded deployments with their commit and images                          |
+| `list_containers`          | `application:read`    | Lists containers with state, exit code, restarts, and ports                      |
+| `get_container_stats`      | `application:read`    | Measures the CPU, memory, and network usage of a container once                  |
+| `list_image_updates`       | `application:read`    | Shows available image updates and why one is held back                           |
+| `list_env`                 | `application:read`    | Lists environment variables. Secrets only show whether they are set              |
+| `get_container_logs`       | `application:inspect` | Returns the latest log lines of a container                                      |
+| `inspect_container`        | `application:inspect` | Returns the `docker inspect` output without environment variables                |
+| `list_agents`              | `agent:read`          | Lists Agents with status and versions                                            |
+| `get_agent_logs`           | `agent:inspect`       | Returns the latest log lines of an Agent                                         |
+| `list_repositories`        | `repository:read`     | Lists repositories with the result of their last sync                            |
+| `list_repository_branches` | `repository:read`     | Lists the branches of a repository                                               |
+| `list_repository_files`    | `repository:read`     | Lists the file paths on a branch                                                 |
+| `list_notifications`       | `notification:read`   | Lists notifications with their events and message templates                      |
+
+<Callout type="warn">
+	Everything a tool returns is sent to your AI provider. Logs can contain secrets and text from
+	untrusted sources.
+</Callout>
+
+### Tools That Change Something
+
+| Tool                            | Scope                     | Description                                                                      |
+| ------------------------------- | ------------------------- | -------------------------------------------------------------------------------- |
+| `preview_deploy`                | `application:deploy`      | Shows the Compose diff, changed additional files, and warnings                   |
+| `deploy_application`            | `application:deploy`      | Deploys a preview from `preview_deploy`                                          |
+| `run_service_action`            | `application:deploy`      | Starts, restarts, or stops services                                              |
+| `get_operation`                 | `application:deploy`      | Returns the result of a service action or environment update that took longer    |
+| `preview_env_update`            | `application:update`      | Shows which environment variables would change                                   |
+| `update_env`                    | `application:update`      | Applies a preview from `preview_env_update` and redeploys                        |
+| `rollback_application`          | `application:rollback`    | [Rolls back](/docs/advanced/architecture/rollbacks) to an earlier deployment     |
+| `resume_auto_sync`              | `application:rollback`    | Resumes auto-sync after a rollback                                               |
+| `pull_images`                   | `application:pull_images` | Pulls newer images and recreates changed services                                |
+| `sync_repository`               | `repository:sync`         | Fetches the latest commits and deploys what changed                              |
+| `preview_notification_template` | `notification:update`     | Renders a [notification](/docs/advanced/notifications) template with sample data |
+| `test_notification`             | `notification:update`     | Sends a sample message to the real channel                                       |
+| `update_notification_templates` | `notification:update`     | Saves message templates                                                          |
+
+`preview_deploy`, `preview_env_update`, and `preview_notification_template` save nothing themselves.
+
+<Callout>
+	Only `deploy_application` and `update_env` require a preview. For the other tools, the agent is
+	told to ask you first, and most clients ask for confirmation.
+</Callout>
 
 ### Deploying with an Agent
 
 `deploy_application` requires a `previewId` from `preview_deploy` so the agent can only deploy what it previewed. OrcaCD rejects the deploy if:
 
-- The application changed after the preview (for example, a new commit or Agent).
+- The application changed after the preview (for example, a new commit, Agent, or additional file).
 - The preview is older than 10 minutes.
 - The preview was already used or created by another user.
 
 `deploy_application` is marked destructive so clients prompt for confirmation, runs in the background, and logs to history like a manual deploy.
 
 <Callout>
-	MCP deploys the commit OrcaCD already has and does not sync Git. After pushing a fix, wait for the
-	[repository sync](/docs/advanced/architecture/repositories#sync-strategies) or click **Sync
-	repository** first.
+	`deploy_application` deploys the commit OrcaCD already has. After pushing a fix, wait for the
+	[repository sync](/docs/advanced/architecture/repositories#sync-strategies) or let the agent call
+	`sync_repository`. A sync deploys changed applications without a preview.
+</Callout>
+
+### Changing Environment Variables
+
+`update_env` only takes the `previewId` from `preview_env_update`, so the agent can only save what it previewed:
+
+- A preview works once, for 10 minutes, and only if the env file did not change since.
+- New variables are secrets unless the agent says otherwise.
+- A secret cannot be made visible again, and its previous value cannot be restored.
+
+<Callout type="warn">
+	A secret you give to the agent passes through your AI provider. To avoid that, enter it under
+	**Settings → Environment Variables** in OrcaCD.
 </Callout>
 
 ## Disabling the MCP Server

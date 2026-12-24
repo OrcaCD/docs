@@ -23,7 +23,7 @@ OrcaCD immediately deploys the latest commit from the selected branch. Use [Addi
 
 The details page shows the application's [status](#application-status), repository, deployed commit, Agent, and last sync trigger. Below that, you can inspect the active Compose file and a collapsed diff against the previous version.
 
-Common issues (such as missing restart policies, databases without volumes, or unpinned image tags) appear under **Compose configuration warnings**. Warnings do not block deployments unless also rejected by the [deployment policy](/docs/advanced/security#compose-deployment-policy).
+Common issues (such as missing restart policies or databases without volumes) appear under **Compose configuration warnings**. Warnings do not block deployments unless also rejected by the [deployment policy](/docs/advanced/security#compose-deployment-policy).
 
 ![Application details with the Deploy dropdown](/assets/docs/application-details.png?url)
 
@@ -81,10 +81,18 @@ You can also trigger deployments manually from the details page:
 | **Sync repository** | In the **Deploy** dropdown. Fetches the latest commit and deploys all apps using that repository |
 | **Pull images**     | In the **Deploy** dropdown. Pulls latest images and redeploys only if an image changed           |
 
-<Callout>
-	The Agent must be online to deploy. Offline deployments fail immediately and mark the app `Out of
-	Sync`. Click **Deploy** again once the Agent reconnects.
-</Callout>
+### When the Agent Is Offline
+
+What happens depends on how the deployment started:
+
+| Deployment                                        | Behavior                                                                    |
+| ------------------------------------------------- | --------------------------------------------------------------------------- |
+| New commit or new application                     | Queued. OrcaCD deploys the latest commit once the Agent reconnects          |
+| Interrupted by a disconnect or a Hub restart      | Queued the same way, including deployments you started with **Deploy**      |
+| **Deploy** or **Pull images** while offline       | Fails immediately. Start it again once the Agent is online                  |
+| [Rollback](/docs/advanced/architecture/rollbacks) | Fails, also when it is interrupted. Start it again once the Agent is online |
+
+While a deployment is queued, the application is `Out of Sync` and its details page shows **Deployment queued for reconnect**.
 
 ## History
 

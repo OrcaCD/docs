@@ -146,13 +146,13 @@ Deleting an Agent removes it, its applications, and their history from the Hub, 
 | `Offline` | Disconnected or not yet connected                                           |
 | `Error`   | Connected, but cannot reach the Docker daemon. Deployments fail until fixed |
 
-Deployments to an offline Agent fail immediately and are not queued or retried. Trigger the deployment again once the Agent reconnects.
+New commits for an offline Agent are queued and deployed once it reconnects. Deployments you start by hand fail immediately. See [When the Agent Is Offline](/docs/advanced/architecture/applications#when-the-agent-is-offline).
 
 ### Connection
 
 - **Keepalive**: the Hub pings every `60s`, and Agents reconnect after ~`150s` without a response.
 - **Hub restart**: all Agents appear `Offline` until they reconnect.
-- **Disconnects**: application health changes to `Unknown` and in-progress deployments are marked failed.
+- **Disconnects**: application health changes to `Unknown`. In-progress deployments are queued until the Agent reconnects, and in-progress rollbacks are marked failed.
 - **Notifications**: offline [notifications](/docs/advanced/notifications) wait `60s` so brief restarts or token rotations do not trigger alerts.
 
 ## Versions
